@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from datetime import datetime, timezone
 from typing import Any
 
@@ -39,7 +40,8 @@ def build_portfolio_markdown(
     stats = progress_stats(progress)
     exercises = progress.get("exercises") or {}
     milestones = progress.get("milestones") or {}
-    name = (user or {}).get("login") or (user or {}).get("name") or "PyForge learner"
+    raw_name = (user or {}).get("login") or (user or {}).get("name") or "PyForge learner"
+    name = " ".join(str(raw_name).split()) or "PyForge learner"
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     lines = [
@@ -98,7 +100,8 @@ def build_certificate_html(
     user: dict[str, Any] | None = None,
 ) -> str:
     stats = progress_stats(progress)
-    name = (user or {}).get("name") or (user or {}).get("login") or "PyForge Learner"
+    raw_name = (user or {}).get("name") or (user or {}).get("login") or "PyForge Learner"
+    name = html.escape(str(raw_name), quote=True)
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>PyForge certificate</title>
