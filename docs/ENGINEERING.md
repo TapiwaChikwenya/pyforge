@@ -59,6 +59,7 @@ flowchart LR
 - Local runner: env scrub, isolated cwd, POSIX rlimits — residual Docker-network access is intentional. `/api/run` rejects code over 200k characters, matching lint.
 - OAuth `next` must be a same-origin path. `//host` and backslash forms are rewritten to `/` before the state cookie and again on callback.
 - Community solutions and the certificate for anonymous hosted learners use a POST of sanitized local progress. `GET /api/solutions/{id}?passed=1` is rejected.
+- The signed-in header escapes `login` and only accepts an `https://` avatar URL. A quote in either field stays inside the attribute.
 - Logout deletes the session cookie with the same `Secure` / `SameSite` flags used to set it.
 - CSP baseline set in app middleware; Caddy may tighten further
 

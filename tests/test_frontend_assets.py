@@ -54,6 +54,21 @@ def _read(name: str) -> str:
     return (STATIC / name).read_text(encoding="utf-8")
 
 
+def test_signed_in_header_escapes_profile_fields():
+    """GitHub login and avatar are written into attributes. Quotes must not break out."""
+    features = _read("features.js")
+    assert "&quot;" in features
+    assert "&#39;" in features
+    app_js = _read("app.js")
+    avatar = app_js.split("function safeAvatarUrl", 1)[1].split("function renderAuth", 1)[0]
+    auth = app_js.split("function renderAuth()", 1)[1].split("function renderFooter()", 1)[0]
+    assert "https:" in avatar
+    assert "${u.avatar_url}" not in auth
+    assert "${u.login}" not in auth
+    assert "escapeHtml" in auth
+    assert "safeAvatarUrl" in auth
+
+
 def _rules(css: str) -> list[tuple[frozenset[str], str]]:
     """Return (selector set, declaration block) pairs, comments stripped.
 
