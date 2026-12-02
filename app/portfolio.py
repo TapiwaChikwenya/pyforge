@@ -9,6 +9,28 @@ from typing import Any
 from curriculum import PROJECTS, STAGE_LAYOUT
 
 
+def _markdown_text(raw: object) -> str:
+    """One line of plain text, with Markdown link syntax escaped.
+
+    Newlines are collapsed so a display name cannot open a new heading.
+    Brackets and parentheses are escaped so a login cannot become a link
+    when the file is opened in a Markdown viewer. The in-app preview still
+    HTML-escapes the whole document.
+    """
+    text = " ".join(str(raw).split())
+    if not text:
+        return "PyForge learner"
+    return (
+        text.replace("\\", "\\\\")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+        .replace("(", "\\(")
+        .replace(")", "\\)")
+        .replace("<", "\\<")
+        .replace(">", "\\>")
+    )
+
+
 def progress_stats(progress: dict[str, Any]) -> dict[str, Any]:
     exercises = progress.get("exercises") or {}
     milestones = progress.get("milestones") or {}
@@ -41,7 +63,7 @@ def build_portfolio_markdown(
     exercises = progress.get("exercises") or {}
     milestones = progress.get("milestones") or {}
     raw_name = (user or {}).get("login") or (user or {}).get("name") or "PyForge learner"
-    name = " ".join(str(raw_name).split()) or "PyForge learner"
+    name = _markdown_text(raw_name)
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     lines = [

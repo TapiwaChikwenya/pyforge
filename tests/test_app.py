@@ -200,6 +200,12 @@ def test_sanitize_progress_drops_unknown():
     })
     assert eid in clean["exercises"]
     assert "totally-fake" not in clean["exercises"]
+    rejected = sanitize_progress({
+        "exercises": {eid: "false", "also-fake": "true"},
+        "milestones": {"task-forge": [True, False, "0"]},
+    })
+    assert eid not in rejected["exercises"]
+    assert rejected["milestones"].get("task-forge") == [0]
     assert "no-such-project" not in clean["milestones"]
     # 999 is out of range for task-forge milestones
     assert 999 not in clean["milestones"].get("task-forge", [])

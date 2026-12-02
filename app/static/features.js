@@ -329,7 +329,7 @@ async function showFrictionDesk() {
     <button class="back" onclick="showDashboard()">← Back to the path</button>
     <div class="hero">
       <h2>Friction report</h2>
-      <p>Lightweight drop-off signals from this machine's learning events. Fix the top offenders before adding more content.</p>
+      <p>Drop-off counts stored on this server. A hosted deploy includes every learner who posted an event, not one browser. Fix the top offenders before adding more content.</p>
     </div>
     <div class="panel" style="overflow-x:auto">
       <table class="friction-table">

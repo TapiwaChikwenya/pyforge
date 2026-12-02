@@ -65,6 +65,12 @@ def test_certificate_escapes_display_name():
     )
     assert "\n## injected" not in markdown
     assert "Ada ## injected" in markdown
+    linked = build_portfolio_markdown(
+        {"exercises": {}, "milestones": {}},
+        {"login": "[click](https://evil.example)"},
+    )
+    assert "](https://evil.example)" not in linked
+    assert "\\[click\\]" in linked
 
 
 def test_portfolio_and_certificate(client):
@@ -94,6 +100,26 @@ def test_community_solutions_gated(client):
     r = client.get("/api/solutions/tf-1")
     assert r.status_code == 200
     assert len(r.json()["solutions"]) >= 1
+
+
+def test_analytics_concurrent_records_keep_every_event(tmp_path):
+    import threading
+
+    from analytics_store import AnalyticsStore
+
+    store = AnalyticsStore(tmp_path / "analytics.json")
+
+    def write_batch(worker: int) -> None:
+        for n in range(25):
+            store.record("exercise_open", exercise_id="tf-1", meta={"worker": worker, "n": n})
+
+    threads = [threading.Thread(target=write_batch, args=(i,)) for i in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    rows = store.friction_report(limit=5)
+    assert rows and rows[0]["opens"] == 100
 
 
 def test_analytics_friction(client):

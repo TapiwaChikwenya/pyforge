@@ -27,7 +27,7 @@ def sanitize_progress(progress: dict[str, Any] | None) -> dict[str, Any]:
     exercises = {
         eid: True
         for eid, val in exercises_in.items()
-        if eid in KNOWN_EXERCISE_IDS and val
+        if eid in KNOWN_EXERCISE_IDS and val is True
     }
 
     milestones: dict[str, list[int]] = {}
@@ -37,6 +37,9 @@ def sanitize_progress(progress: dict[str, Any] | None) -> dict[str, Any]:
                 continue
             clean: list[int] = []
             for i in idxs or []:
+                # bool is an int subclass; int(True) would record milestone 1.
+                if isinstance(i, bool):
+                    continue
                 try:
                     ii = int(i)
                 except (TypeError, ValueError):
