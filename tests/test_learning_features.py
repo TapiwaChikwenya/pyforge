@@ -49,6 +49,24 @@ def test_onboarding_and_first_hour(client):
     assert cur["projects"][0]["stack_tier"] == "light"
 
 
+def test_certificate_escapes_display_name():
+    from portfolio import build_certificate_html, build_portfolio_markdown
+
+    page = build_certificate_html(
+        {"exercises": {}, "milestones": {}},
+        {"name": '<img src=x onerror="alert(1)">'},
+    )
+    assert "<img" not in page
+    assert "&lt;img" in page
+    assert "Honor system" in page
+    markdown = build_portfolio_markdown(
+        {"exercises": {}, "milestones": {}},
+        {"login": "Ada\n## injected"},
+    )
+    assert "\n## injected" not in markdown
+    assert "Ada ## injected" in markdown
+
+
 def test_portfolio_and_certificate(client):
     client.app.state.store.set_exercise(None, "tf-1", True)
     r = client.get("/api/portfolio")
