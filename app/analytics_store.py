@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import threading
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import config
 
@@ -38,7 +40,47 @@ class AnalyticsStore:
             return []
 
     def _write(self, rows: list[dict[str, Any]]) -> None:
-        self.path.write_text(json.dumps(rows[-5000:], indent=2), encoding="utf-8")
+        payload = json.dumps(rows[-5000:], indent=2)
+        temporary = self.path.with_suffix(self.path.suffix + ".tmp")
+        temporary.write_text(payload, encoding="utf-8")
+        os.replace(temporary, self.path)
+
+    @contextmanager
+    def _file_lock(self) -> Iterator[None]:
+        """Exclusive lock shared by every worker process.
+
+        ``threading.Lock`` only covers threads inside one process. Hosted
+        uvicorn runs two workers against the same JSON file.
+        """
+        lock_path = self.path.with_name(self.path.name + ".lock")
+        handle = open(lock_path, "a+b")
+        try:
+            if handle.seek(0, os.SEEK_END) == 0:
+                handle.write(b"\0")
+                handle.flush()
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            yield
+        finally:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            finally:
+                handle.close()
 
     def record(
         self,
@@ -60,13 +102,15 @@ class AnalyticsStore:
             "meta": meta or {},
         }
         with self._lock:
-            rows = self._read()
-            rows.append(row)
-            self._write(rows)
+            with self._file_lock():
+                rows = self._read()
+                rows.append(row)
+                self._write(rows)
 
     def friction_report(self, limit: int = 10) -> list[dict[str, Any]]:
         with self._lock:
-            rows = self._read()
+            with self._file_lock():
+                rows = self._read()
         opens: dict[str, int] = defaultdict(int)
         fails: dict[str, int] = defaultdict(int)
         passes: dict[str, int] = defaultdict(int)
