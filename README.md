@@ -4,6 +4,29 @@ Project-based learning platform: **Python → algorithms → SQL/NoSQL → ETL �
 
 34 projects · 10 stages · 85 exercises. Dual runtime:
 
+## Shipped features
+
+| Feature | Where it lives | What it does |
+|---------|----------------|--------------|
+| Curriculum | `/` and `/api/curriculum` | 10 stages, 34 projects, 85 exercises |
+| Local runner | `POST /api/run` | Sandboxed subprocess. A pass is recorded only when checks succeed, and a later failure keeps the checkmark |
+| Hosted runner | Pyodide in the browser | The server does not execute learner code. Checkmarks are an honor system |
+| Anonymous progress | `localStorage` key `pyforge_progress_v1` | Only boolean `true` counts as a pass. The strings `"false"` and `"true"` do not. A corrupt blob is copied to `pyforge_progress_v1_corrupt` and is not overwritten in place |
+| Signed-in progress | Postgres | `POST /api/progress/exercise` and `POST /api/progress/merge`. Merge runs the same allow-list as the portfolio |
+| Milestones | Project page | Self-reported. Hosted milestones are not re-checked |
+| First hour | Dashboard card | Opens Task Forge / `tf-1` |
+| Mentor | Exercise panel | Unlocks after 3 failed checks. Does not include the reference solution |
+| Review desk | Dashboard | Weak exercises plus weekly interview drills |
+| Portfolio and certificate | `/api/portfolio` | Markdown export and an honor-system certificate. Not a proctored credential |
+| Community solutions | `/api/solutions/{id}` | Unlocked after a pass. `?passed=1` does not unlock them |
+| Friction report | `/api/analytics/friction` | Server-wide drop-off counts, last 5000 events |
+| Local-only exercises | Environment tab | Hosted mode copies a launch script. Spark, Airflow, and the database profiles do not run in the browser |
+| Lint | `POST /api/lint` or in-browser on hosted | Syntax plus pyflakes |
+
+Details: [docs/LEARNING_FEATURES.md](docs/LEARNING_FEATURES.md). Hosted passes are not certificates. The Pyodide pin stays on v314.0.3 until `tests/pyodide/run_compat.py` is run against a newer CDN.
+
+## Runtimes
+
 | Mode | Who | Code execution | Progress |
 |------|-----|----------------|----------|
 | **local** (default) | you, on your machine | sandboxed server subprocess | JSON file |
