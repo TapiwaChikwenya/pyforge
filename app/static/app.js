@@ -188,6 +188,24 @@ const STATE = {
 };
 const isHosted = () => STATE.mode === 'hosted';
 
+/* A pass is the boolean true. The string "false", the string "true", and
+   1 are not passes. Hosted anonymous progress lives in this browser. */
+function coerceStoredProgress(raw) {
+  const exercises = {};
+  const source = raw && raw.exercises && typeof raw.exercises === 'object' ? raw.exercises : {};
+  Object.keys(source).forEach((id) => {
+    if (source[id] === true) exercises[id] = true;
+  });
+  const milestones = {};
+  const msrc = raw && raw.milestones && typeof raw.milestones === 'object' ? raw.milestones : {};
+  Object.keys(msrc).forEach((pid) => {
+    const idxs = Array.isArray(msrc[pid]) ? msrc[pid] : [];
+    const clean = idxs.filter((i) => Number.isInteger(i) && i >= 0);
+    if (clean.length) milestones[pid] = clean;
+  });
+  return { exercises, milestones };
+}
+
 /* Anonymous progress lives in the browser. Wrapped because storage can be
    unavailable (private mode, embedded frames) — then we degrade to memory. */
 const LocalProgress = {
@@ -200,17 +218,28 @@ const LocalProgress = {
   read() {
     const s = this._store();
     if (!s) return this._memory || (this._memory = { exercises: {}, milestones: {} });
-    try { return JSON.parse(s.getItem(this.KEY)) || { exercises: {}, milestones: {} }; }
-    catch (e) { return { exercises: {}, milestones: {} }; }
+    const raw = s.getItem(this.KEY);
+    if (!raw) return { exercises: {}, milestones: {} };
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('shape');
+      return coerceStoredProgress(parsed);
+    } catch (e) {
+      try {
+        if (!s.getItem(this.KEY + '_corrupt')) s.setItem(this.KEY + '_corrupt', raw);
+        s.removeItem(this.KEY);
+      } catch (err) { /* leave the bad value if storage rejects the copy */ }
+      return this._memory || (this._memory = { exercises: {}, milestones: {} });
+    }
   },
   write(p) {
     const s = this._store();
     if (!s) { this._memory = p; return; }
-    try { s.setItem(this.KEY, JSON.stringify(p)); } catch (e) { this._memory = p; }
+    try { s.setItem(this.KEY, JSON.stringify(coerceStoredProgress(p))); } catch (e) { this._memory = p; }
   },
   setExercise(id, passed) {
     const p = this.read();
-    if (passed) p.exercises[id] = true; else delete p.exercises[id];
+    if (passed === true) p.exercises[id] = true; else delete p.exercises[id];
     this.write(p);
   },
   setMilestone(pid, idx, done) {
@@ -234,7 +263,7 @@ function applyLocalProgress(curr) {
   const local = LocalProgress.read();
   curr.progress = local;
   for (const p of curr.projects) {
-    p.exercises_done = (p.exercise_ids || []).filter(id => local.exercises[id]).length;
+    p.exercises_done = (p.exercise_ids || []).filter(id => local.exercises[id] === true).length;
     p.milestones_done = (local.milestones[p.id] || []).length;
   }
   return curr;
@@ -550,7 +579,7 @@ async function showProject(pid) {
   if (isHosted() && !STATE.user) {
     const local = LocalProgress.read();
     for (const e of current.project.exercises) {
-      current.exercises_passed[e.id] = !!local.exercises[e.id];
+      current.exercises_passed[e.id] = local.exercises[e.id] === true;
     }
     current.milestones_done = local.milestones[pid] || [];
   }

@@ -56,6 +56,7 @@ flowchart TD
 | Case | Behaviour |
 |------|-----------|
 | Solutions before pass | HTTP 403 |
+| Anonymous `localStorage` value is the string `"false"` or `"true"` | Ignored. Only boolean `true` is a pass. A file that is not JSON is copied to `pyforge_progress_v1_corrupt` and removed from the live key. |
 | Failed re-run after a pass | Checkmark stays. The result panel still shows the error. A pass is recorded only from a successful local `/api/run` or, on hosted, from the browser honor system. |
 | Empty analytics | Friction table shows empty state |
 | Anonymous hosted portfolio | POST `/api/portfolio` with localStorage progress |
