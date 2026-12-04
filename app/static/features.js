@@ -253,7 +253,9 @@ function escapeHtml(s) {
 /* ---------- spaced review ---------- */
 async function showReviewDesk() {
   track('review_open');
-  const out = await api.post('/api/review', { review_state: ReviewState.get() });
+  const body = { review_state: ReviewState.get() };
+  if (isHosted() && !STATE.user) body.progress = LocalProgress.read();
+  const out = await api.post('/api/review', body);
   const items = out.items || [];
   let body;
   if (!items.length) {

@@ -223,6 +223,7 @@ class AnalyticsEvent(BaseModel):
 
 class ReviewRequest(BaseModel):
     review_state: dict[str, Any] = Field(default_factory=dict)
+    progress: dict[str, Any] = Field(default_factory=dict)
 
 
 # ---------------------------------------------------------------- endpoints
@@ -451,7 +452,10 @@ def analytics_friction(limit: int = 10) -> dict[str, Any]:
 @app.post("/api/review")
 def review_queue(req: ReviewRequest, request: Request) -> dict[str, Any]:
     """Spaced review + interview drills. Client supplies fail/pass timestamps."""
-    items = build_review_queue(_progress_for(request), req.review_state)
+    items = build_review_queue(
+        _portfolio_progress(request, req.progress or None),
+        req.review_state,
+    )
     return {"items": items, "count": len(items)}
 
 

@@ -8,6 +8,17 @@ from typing import Any
 from curriculum import PROJECTS
 
 
+def _non_negative_int(raw: Any) -> int:
+    """Fail counts from localStorage are untrusted. Junk is zero, not a 500."""
+    if isinstance(raw, bool) or raw is None:
+        return 0
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, value)
+
+
 def _parse_ts(raw: Any) -> datetime | None:
     if not raw:
         return None
@@ -47,7 +58,7 @@ def build_review_queue(
     for p in PROJECTS:
         for ex in p["exercises"]:
             eid = ex["id"]
-            n_fail = int(fails.get(eid) or 0)
+            n_fail = _non_negative_int(fails.get(eid))
             if exercises_done.get(eid):
                 ts = _parse_ts(passed_at.get(eid))
                 age_days = (now - ts).days if ts else 14

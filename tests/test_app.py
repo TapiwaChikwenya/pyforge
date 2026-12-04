@@ -148,6 +148,38 @@ def test_run_rejects_oversized_submission(local_client):
     assert r.status_code == 422
 
 
+def test_anonymous_review_uses_posted_progress(hosted_client):
+    client, _main = hosted_client
+    from datetime import datetime, timezone
+
+    from curriculum import PROJECTS
+
+    reviewed = datetime.now(timezone.utc).isoformat()
+    interview_reviewed_at = {
+        f"{project['id']}:{index}": reviewed
+        for project in PROJECTS
+        for index, _question in enumerate(project.get("interview") or [])
+    }
+    bare = client.post(
+        "/api/review",
+        json={"review_state": {"interview_reviewed_at": interview_reviewed_at}},
+    )
+    assert bare.status_code == 200
+    assert not any(item["kind"] == "exercise_review" for item in bare.json()["items"])
+    posted = client.post(
+        "/api/review",
+        json={
+            "review_state": {"interview_reviewed_at": interview_reviewed_at},
+            "progress": {"exercises": {"tf-1": True}},
+        },
+    )
+    assert posted.status_code == 200
+    assert any(
+        item["kind"] == "exercise_review" and item["exercise_id"] == "tf-1"
+        for item in posted.json()["items"]
+    )
+
+
 def test_anonymous_certificate_uses_posted_progress(hosted_client):
     client, _main = hosted_client
     from progress_keys import KNOWN_EXERCISE_IDS
