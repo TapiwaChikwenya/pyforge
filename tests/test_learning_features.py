@@ -120,6 +120,26 @@ def test_review_queue(client):
     assert "weak_exercise" in kinds or "interview" in kinds
 
 
+def test_review_queue_ignores_corrupt_fail_counts():
+    from review import build_review_queue
+
+    junk = build_review_queue(
+        {"exercises": {}, "milestones": {}},
+        {"exercise_fails": {"tf-2": "not-a-number", "tf-1": True}},
+        limit=50,
+    )
+    assert not any(item.get("exercise_id") == "tf-2" for item in junk)
+    counted = build_review_queue(
+        {"exercises": {}, "milestones": {}},
+        {"exercise_fails": {"tf-2": "3"}},
+        limit=500,
+    )
+    assert any(
+        item.get("exercise_id") == "tf-2" and item["kind"] == "weak_exercise"
+        for item in counted
+    )
+
+
 def test_stack_tiers_present(client):
     cur = client.get("/api/curriculum").json()
     tiers = {p["stack_tier"] for p in cur["projects"]}

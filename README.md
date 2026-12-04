@@ -9,6 +9,22 @@ Project-based learning platform: **Python → algorithms → SQL/NoSQL → ETL �
 | **local** (default) | you, on your machine | sandboxed server subprocess | JSON file |
 | **hosted** | public site | browser via [Pyodide](https://pyodide.org) — server never runs learner code | Postgres (signed-in) / `localStorage` (anonymous) |
 
+## Features
+
+| Surface | Local | Hosted |
+|---|---|---|
+| Curriculum | 34 projects, 10 stages, 85 exercises | same catalog |
+| Code run | sandboxed `POST /api/run` | Pyodide in the browser (CDN v314.0.3). `POST /api/run` is absent |
+| Pass recorded | only after `/api/run` checks succeed; a later failure keeps the pass | browser `localStorage` (anonymous) or Postgres (signed-in). Honor system: not a certificate |
+| First hour | onboarding deep link | same |
+| Mentor | after 3 failed checks | same |
+| Review desk | spaced exercise review, weak exercises, interview drills | anonymous users POST the same `localStorage` progress the portfolio desk sends |
+| Portfolio and certificate | server progress | anonymous POST of browser progress; checkmarks are not proctored |
+| Community solutions | unlocked after a server pass | unlocked only from sanitized posted progress, not `?passed=1` |
+| Analytics | friction events | same |
+| Scratch pad | `POST /api/scratch` | not available |
+| Stack profiles | `db`, `spark`, `airflow` via Compose profiles | Environment tab shows the command; JVM exercises `fs-3` and `ss-3` stay local-only |
+
 ## Quick start (local)
 
 ```bash
