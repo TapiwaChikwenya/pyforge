@@ -59,6 +59,8 @@ flowchart TD
 | Failed re-run after a pass | Checkmark stays. The result panel still shows the error. A pass is recorded only from a successful local `/api/run` or, on hosted, from the browser honor system. |
 | Empty analytics | Friction table shows empty state |
 | Anonymous hosted portfolio | POST `/api/portfolio` with localStorage progress |
+| Review timestamp without a timezone, or `Date.now()` milliseconds | Read as UTC. An unparseable value is treated as "no timestamp" (14 days for a passed exercise, never reviewed for an interview). The queue returns 200. |
+| Review `exercise_fails` value that is not a number | Still raised until the fail-count guard is merged. Numeric counts behave as before. |
 
 ## Security considerations
 

@@ -62,6 +62,11 @@ certificates or leaderboard proof without a separate proctoring layer.
 Local mode records a pass only when `/api/run` checks succeed.
 Details: [DEPLOY.md](DEPLOY.md).
 
+Spaced review reads `exercise_passed_at` and `interview_reviewed_at` from the
+client. ISO timestamps without a timezone, and millisecond epochs from
+`Date.now()`, are UTC. A value that cannot be parsed does not fail the
+request. Hosted passes remain an honor system.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

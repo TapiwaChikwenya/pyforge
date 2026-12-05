@@ -9,14 +9,36 @@ from curriculum import PROJECTS
 
 
 def _parse_ts(raw: Any) -> datetime | None:
-    if not raw:
+    """Parse a client timestamp. Junk is missing, not a 500.
+
+    Browser ``toISOString()`` values carry a trailing ``Z``. A naive ISO
+    string is UTC. Numbers above 10^10 are milliseconds (``Date.now()``).
+    """
+    if not raw or isinstance(raw, bool):
         return None
     if isinstance(raw, (int, float)):
-        return datetime.fromtimestamp(raw, tz=timezone.utc)
+        seconds = float(raw)
+        if abs(seconds) > 10_000_000_000:
+            seconds /= 1000.0
+        try:
+            return datetime.fromtimestamp(seconds, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
     try:
-        return datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
     except ValueError:
         return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _age_days(now: datetime, ts: datetime | None, *, missing: int) -> int:
+    if ts is None:
+        return missing
+    left = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    right = ts if ts.tzinfo is not None else ts.replace(tzinfo=timezone.utc)
+    return (left - right).days
 
 
 def build_review_queue(
@@ -50,7 +72,7 @@ def build_review_queue(
             n_fail = int(fails.get(eid) or 0)
             if exercises_done.get(eid):
                 ts = _parse_ts(passed_at.get(eid))
-                age_days = (now - ts).days if ts else 14
+                age_days = _age_days(now, ts, missing=14)
                 if age_days >= 14:
                     items.append({
                         "kind": "exercise_review",
@@ -75,7 +97,7 @@ def build_review_queue(
         for i, q in enumerate(p.get("interview") or []):
             key = f"{p['id']}:{i}"
             ts = _parse_ts(iv_reviewed.get(key))
-            age_days = (now - ts).days if ts else 999
+            age_days = _age_days(now, ts, missing=999)
             if age_days >= 7:
                 items.append({
                     "kind": "interview",
