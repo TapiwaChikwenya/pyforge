@@ -60,7 +60,16 @@ server validates known exercise IDs and requires sign-in for cross-device
 storage; it does **not** re-execute checks. Do not use checkmarks as
 certificates or leaderboard proof without a separate proctoring layer.
 Local mode records a pass only when `/api/run` checks succeed.
+Anonymous hosted progress stays in the browser. The dashboard hero percentage
+is recomputed from that local progress (`progress_math.js`), and the resume
+button uses exercise titles shipped on `GET /api/curriculum` (`exercise_titles`).
 Details: [DEPLOY.md](DEPLOY.md).
+
+Hosted boot takes a Postgres advisory lock around migrations so the two
+uvicorn workers cannot apply the same version at once.
+
+Exercise validation is a script, not a pytest module (importing it must not
+run the harness): `python tests/test_exercises.py --skip-heavy`.
 
 ## License
 

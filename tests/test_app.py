@@ -326,3 +326,15 @@ def test_curriculum_integrity():
                 missing_enrich.append(ex["id"])
     assert not missing_iv, f"projects missing interview: {missing_iv}"
     assert not missing_enrich, f"exercises missing enrichment: {missing_enrich}"
+
+
+def test_curriculum_lists_exercise_titles_for_the_resume_button(local_client):
+    body = local_client.get("/api/curriculum").json()
+    project = body["projects"][0]
+    assert project["exercise_titles"]
+    exercise_id = project["exercise_ids"][0]
+    title = project["exercise_titles"][exercise_id]
+    detail = local_client.get(f"/api/project/{project['id']}").json()
+    match = next(ex for ex in detail["project"]["exercises"] if ex["id"] == exercise_id)
+    assert title == match["title"]
+    assert title != exercise_id

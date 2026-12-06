@@ -13,10 +13,31 @@ from pathlib import Path
 log = logging.getLogger("pyforge.migrations")
 
 MIGRATIONS_DIR = Path(__file__).parent
+# Stable session lock so two hosted workers cannot apply the same version.
+MIGRATION_LOCK_ID = 87422101
 
 
 def apply_migrations(conn) -> list[str]:
-    """Run pending *.sql migrations. Returns list of newly applied versions."""
+    """Run pending *.sql migrations. Returns list of newly applied versions.
+
+    The hosted image starts two uvicorn workers. Without a lock both can
+    read the same pending version, and the second INSERT into
+    schema_migrations fails the worker. pg_advisory_lock is session-scoped
+    and survives the commits inside the apply loop.
+    """
+    locked = False
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_lock(%s)", (MIGRATION_LOCK_ID,))
+        locked = True
+        return _apply_pending(conn)
+    finally:
+        if locked:
+            with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_unlock(%s)", (MIGRATION_LOCK_ID,))
+
+
+def _apply_pending(conn) -> list[str]:
     with conn.cursor() as cur:
         cur.execute(
             """

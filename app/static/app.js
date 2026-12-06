@@ -231,6 +231,9 @@ const LocalProgress = {
 /* Overlay anonymous progress onto a server payload that has none. */
 function applyLocalProgress(curr) {
   if (!isHosted() || STATE.user) return curr;
+  if (typeof overlayAnonymousCurriculum === "function") {
+    return overlayAnonymousCurriculum(curr, LocalProgress.read());
+  }
   const local = LocalProgress.read();
   curr.progress = local;
   for (const p of curr.projects) {

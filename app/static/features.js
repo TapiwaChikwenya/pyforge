@@ -105,8 +105,9 @@ function resolveResume(cur) {
   if (!proj) return null;
   let exerciseTitle = null;
   if (saved.exercise_id) {
-    const ex = (proj.exercises || []).find(e => e.id === saved.exercise_id);
-    exerciseTitle = (ex && ex.title) || saved.exercise_id;
+    exerciseTitle = typeof resumeExerciseTitle === "function"
+      ? resumeExerciseTitle(proj, saved.exercise_id)
+      : saved.exercise_id;
   }
   return {
     project_id: proj.id,
