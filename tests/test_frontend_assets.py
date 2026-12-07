@@ -54,6 +54,15 @@ def _read(name: str) -> str:
     return (STATIC / name).read_text(encoding="utf-8")
 
 
+def test_resume_save_clears_exercise_when_the_project_changes():
+    """Opening a project's brief must not keep the previous project's exercise."""
+    features = _read("features.js")
+    save = features.split("const ResumeState = {", 1)[1].split("clear()", 1)[0]
+    assert "projectChanged" in save
+    assert "exercise_id = null" in save
+    assert "hasOwnProperty.call(patch, 'exercise_id')" in save
+
+
 def test_signed_in_header_escapes_profile_fields():
     """GitHub login and avatar are written into attributes. Quotes must not break out."""
     features = _read("features.js")

@@ -9,6 +9,20 @@ Project-based learning platform: **Python → algorithms → SQL/NoSQL → ETL �
 | **local** (default) | you, on your machine | sandboxed server subprocess | JSON file |
 | **hosted** | public site | browser via [Pyodide](https://pyodide.org) — server never runs learner code | Postgres (signed-in) / `localStorage` (anonymous) |
 
+## Features
+
+| Feature | Where it lives |
+|---------|----------------|
+| 34 projects, 10 stages, 85 exercises | Curriculum API and dashboard |
+| Local sandbox | `POST /api/run` checks the exercise, then records a pass |
+| Hosted Pyodide | Browser runs the code. `POST /api/run` is absent. Passes are an honor system |
+| GitHub sign-in | `/auth/login` sets an HttpOnly state cookie. The callback rejects a URL opened in a different browser |
+| Anonymous progress | `localStorage`. Signing in merges it. Curriculum responses are `private, no-store` so a cached logged-out page cannot hide the new session |
+| Resume | Last project and exercise. Opening a different project clears the previous exercise id |
+| First hour, mentor, review, portfolio, friction analytics, community solutions | [docs/LEARNING_FEATURES.md](docs/LEARNING_FEATURES.md) |
+
+Hosted checkmarks are not certificates. See [DEPLOY.md](DEPLOY.md).
+
 ## Quick start (local)
 
 ```bash

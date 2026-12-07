@@ -54,7 +54,12 @@ const ResumeState = {
   KEY: 'pyforge_resume_v1',
   save(partial) {
     const prev = this.get() || {};
-    const next = Object.assign({}, prev, partial || {}, { at: new Date().toISOString() });
+    const patch = partial || {};
+    const projectChanged = Object.prototype.hasOwnProperty.call(patch, 'project_id')
+      && patch.project_id !== prev.project_id
+      && !Object.prototype.hasOwnProperty.call(patch, 'exercise_id');
+    const next = Object.assign({}, prev, patch, { at: new Date().toISOString() });
+    if (projectChanged) next.exercise_id = null;
     try { localStorage.setItem(this.KEY, JSON.stringify(next)); } catch (e) {}
   },
   get() {
