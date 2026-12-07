@@ -34,6 +34,8 @@ router = APIRouter()
 
 _signer = URLSafeTimedSerializer(config.SECRET_KEY, salt="pyforge-session")
 _state_signer = URLSafeTimedSerializer(config.SECRET_KEY, salt="pyforge-oauth-state")
+OAUTH_STATE_COOKIE = "pyforge_oauth_state"
+OAUTH_STATE_MAX_AGE = 600
 
 GITHUB_AUTHORIZE = "https://github.com/login/oauth/authorize"
 GITHUB_TOKEN = "https://github.com/login/oauth/access_token"
@@ -64,6 +66,34 @@ def _set_session(response: RedirectResponse, user_id: int) -> None:
         secure=config.COOKIE_SECURE,
         samesite="lax",
         path="/",
+    )
+
+
+def _set_oauth_state_cookie(response: RedirectResponse, nonce: str) -> None:
+    """Bind the OAuth state to the browser that started sign-in.
+
+    The signed ``state`` query value alone does not stop login CSRF: an
+    attacker can finish GitHub themselves and send the victim the callback
+    URL. This cookie is set on the start request and must match on callback.
+    """
+    response.set_cookie(
+        OAUTH_STATE_COOKIE,
+        nonce,
+        max_age=OAUTH_STATE_MAX_AGE,
+        httponly=True,
+        secure=config.COOKIE_SECURE,
+        samesite="lax",
+        path="/auth/callback",
+    )
+
+
+def _clear_oauth_state_cookie(response: RedirectResponse) -> None:
+    response.delete_cookie(
+        OAUTH_STATE_COOKIE,
+        path="/auth/callback",
+        secure=config.COOKIE_SECURE,
+        httponly=True,
+        samesite="lax",
     )
 
 
@@ -134,7 +164,11 @@ def login(request: Request, next: str = "/") -> RedirectResponse:
         "state": state,
         "allow_signup": "true",
     }
-    return RedirectResponse(f"{GITHUB_AUTHORIZE}?{urlencode(params)}", status_code=307)
+    response = RedirectResponse(
+        f"{GITHUB_AUTHORIZE}?{urlencode(params)}", status_code=307
+    )
+    _set_oauth_state_cookie(response, nonce)
+    return response
 
 
 @router.get("/auth/callback")
@@ -149,7 +183,11 @@ def callback(request: Request, code: str = "", state: str = "") -> RedirectRespo
         raise HTTPException(400, "invalid or expired state — start sign-in again")
 
     nonce = payload.get("n")
-    if not nonce or not _consume_oauth_nonce(request, str(nonce)):
+    cookie_nonce = request.cookies.get(OAUTH_STATE_COOKIE)
+    if not nonce or not cookie_nonce or not secrets.compare_digest(str(cookie_nonce), str(nonce)):
+        log.warning("oauth state cookie mismatch")
+        raise HTTPException(400, "sign-in did not start in this browser")
+    if not _consume_oauth_nonce(request, str(nonce)):
         log.warning("oauth state replay rejected")
         raise HTTPException(400, "state already used — start sign-in again")
 
@@ -194,6 +232,7 @@ def callback(request: Request, code: str = "", state: str = "") -> RedirectRespo
 
     response = RedirectResponse(safe_next_path(str(payload.get("next") or "/")), status_code=303)
     _set_session(response, user["id"])
+    _clear_oauth_state_cookie(response)
     return response
 
 

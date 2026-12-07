@@ -186,7 +186,9 @@ def test_curriculum_cache_headers_hosted(hosted_client):
     client, _ = hosted_client
     r = client.get("/api/curriculum")
     assert r.status_code == 200
-    assert "max-age" in r.headers.get("Cache-Control", "")
+    cache = r.headers.get("Cache-Control", "")
+    assert "no-store" in cache
+    assert "public" not in cache
     assert r.json()["progress_honor_system"] is True
 
 
@@ -268,6 +270,33 @@ def test_safe_next_path_rejects_open_redirects(monkeypatch):
     assert auth.safe_next_path("/\\evil.example") == "/"
     assert auth.safe_next_path("https://evil.example") == "/"
     assert auth.safe_next_path("projects") == "/"
+
+
+def test_oauth_state_cookie_blocks_a_foreign_callback(monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "unit-test-secret")
+    monkeypatch.setenv("GITHUB_CLIENT_ID", "cid")
+    monkeypatch.setenv("GITHUB_CLIENT_SECRET", "csecret")
+    monkeypatch.setenv("PYFORGE_MODE", "hosted")
+    monkeypatch.setenv("BASE_URL", "http://localhost:8000")
+    for mod in ("config", "auth"):
+        sys.modules.pop(mod, None)
+    import auth
+    from fastapi import FastAPI
+    from urllib.parse import parse_qs, urlparse
+
+    app = FastAPI()
+    app.include_router(auth.router)
+    app.state.store = None
+    with TestClient(app, follow_redirects=False) as starter:
+        started = starter.get("/auth/login")
+        assert started.status_code == 307
+        assert auth.OAUTH_STATE_COOKIE in started.cookies
+        query = parse_qs(urlparse(started.headers["location"]).query)
+        state = query["state"][0]
+    with TestClient(app, follow_redirects=False) as victim:
+        rejected = victim.get("/auth/callback", params={"code": "attacker-code", "state": state})
+        assert rejected.status_code == 400
+        assert "pyforge_session" not in rejected.cookies
 
 
 def test_session_cookie_roundtrip(monkeypatch):

@@ -259,13 +259,9 @@ def get_curriculum(request: Request) -> JSONResponse:
         "stats": progress_stats(progress),
     }
     response = JSONResponse(body)
-    # Progress is user-specific; only cache the anonymous case lightly.
-    if config.HOSTED and _user_id(request) is None:
-        response.headers["Cache-Control"] = (
-            f"public, max-age={config.CURRICULUM_CACHE_SECONDS}"
-        )
-    else:
-        response.headers["Cache-Control"] = "private, no-store"
+    # A public anonymous cache hides the session cookie. After GitHub returns,
+    # the browser can reuse user=null and skip merging local progress.
+    response.headers["Cache-Control"] = "private, no-store"
     return response
 
 
