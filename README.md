@@ -62,6 +62,15 @@ certificates or leaderboard proof without a separate proctoring layer.
 Local mode records a pass only when `/api/run` checks succeed.
 Details: [DEPLOY.md](DEPLOY.md).
 
+Milestone progress is a list of integer indexes. `sanitize_progress` keeps
+that list and drops anything else. A string such as `"10"` is not walked
+character by character, `true` is not turned into milestone 1, and `1.5` is
+not truncated to milestone 1. An integral `1.0` is kept.
+
+Pyodide on the hosted page stays at v314.0.3. Stable Pyodide is still
+314.0.8 (13 Nov 2026). 315.0.0a3 (2 Dec 2026) is a pre-release. Checked
+2026-12-09. Do not bump the CDN without `tests/pyodide/run_compat.py`.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
