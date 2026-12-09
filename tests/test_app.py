@@ -205,6 +205,19 @@ def test_sanitize_progress_drops_unknown():
     assert 999 not in clean["milestones"].get("task-forge", [])
 
 
+def test_sanitize_progress_does_not_coerce_milestone_indexes():
+    from progress_keys import sanitize_progress
+
+    # "10" used to be walked as characters and mark steps 1 and 0.
+    # True used to become milestone 1 via int(True).
+    as_string = sanitize_progress({"milestones": {"task-forge": "10"}})
+    assert as_string["milestones"] == {}
+    mixed = sanitize_progress({
+        "milestones": {"task-forge": [True, False, "0", 1.5, 1.0, 0]},
+    })
+    assert mixed["milestones"]["task-forge"] == [0, 1]
+
+
 def test_atomic_json_store(tmp_path):
     from store import LocalJsonStore
 

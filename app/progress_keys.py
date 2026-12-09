@@ -18,6 +18,23 @@ def known_milestone_key(project_id: str, index: int) -> bool:
     return 0 <= index < len(p["milestones"])
 
 
+def _milestone_index(value: Any) -> int | None:
+    """Accept an integer index. Reject coercions that mark the wrong step.
+
+    ``int(True)`` is ``1`` and ``int(1.5)`` truncates, so booleans and
+    non-integral floats are dropped. A string element is dropped too. The
+    caller also refuses a string in place of the list, which used to turn
+    ``"10"`` into indexes 1 and 0. An integral float such as ``1.0`` is kept.
+    """
+    if isinstance(value, bool) or isinstance(value, str):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return None
+
+
 def sanitize_progress(progress: dict[str, Any] | None) -> dict[str, Any]:
     """Keep only known exercise ids and valid milestone indices."""
     progress = progress or {}
@@ -33,15 +50,12 @@ def sanitize_progress(progress: dict[str, Any] | None) -> dict[str, Any]:
     milestones: dict[str, list[int]] = {}
     if isinstance(milestones_in, dict):
         for pid, idxs in milestones_in.items():
-            if pid not in PROJECTS_BY_ID:
+            if pid not in PROJECTS_BY_ID or not isinstance(idxs, list):
                 continue
             clean: list[int] = []
-            for i in idxs or []:
-                try:
-                    ii = int(i)
-                except (TypeError, ValueError):
-                    continue
-                if known_milestone_key(pid, ii):
+            for i in idxs:
+                ii = _milestone_index(i)
+                if ii is not None and known_milestone_key(pid, ii):
                     clean.append(ii)
             if clean:
                 milestones[pid] = sorted(set(clean))
