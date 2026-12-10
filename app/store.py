@@ -23,6 +23,30 @@ import config
 log = logging.getLogger("pyforge.store")
 
 
+def _normalize_local_progress(loaded: Any) -> dict[str, Any]:
+    """Repair a partial progress file so the next save cannot KeyError.
+
+    A backup or hand edit can be valid JSON and still omit ``exercises`` or
+    ``milestones``. ``set_exercise`` and ``set_milestone`` then raise, the
+    API returns 500, and a check that already passed is not stored.
+    Non-list milestone values are dropped; ``set_milestone`` rebuilds that
+    project from the index it is writing.
+    """
+    if not isinstance(loaded, dict):
+        log.warning("progress file root is %s — starting fresh", type(loaded).__name__)
+        return {"exercises": {}, "milestones": {}}
+    exercises = loaded.get("exercises")
+    milestones = loaded.get("milestones")
+    if not isinstance(exercises, dict):
+        exercises = {}
+    cleaned: dict[str, list[Any]] = {}
+    if isinstance(milestones, dict):
+        for key, value in milestones.items():
+            if isinstance(key, str) and isinstance(value, list):
+                cleaned[key] = value
+    return {"exercises": exercises, "milestones": cleaned}
+
+
 class LocalJsonStore:
     """File-backed store for single-user local mode."""
 
@@ -34,9 +58,11 @@ class LocalJsonStore:
     def _read_unlocked(self) -> dict[str, Any]:
         if self.path.exists():
             try:
-                return json.loads(self.path.read_text(encoding="utf-8"))
+                loaded = json.loads(self.path.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 log.warning("corrupt progress file at %s — starting fresh", self.path)
+            else:
+                return _normalize_local_progress(loaded)
         return {"exercises": {}, "milestones": {}}
 
     def _write_unlocked(self, data: dict[str, Any]) -> None:

@@ -177,6 +177,7 @@ docker compose exec mongo mongodump --db appdata --archive > mongo.archive
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| Local `/api/run` returns 500 after the checks pass | `progress.json` is valid JSON but missing `exercises` or `milestones` | current builds repair that shape on read and save the pass; restore `./progress-backup.json` if the file was overwritten |
 | A UI won't load right after `up` | services still starting | `docker compose ps` — wait for `running`; Airflow takes ~1–2 min on first boot |
 | Code editor text hidden behind the line numbers | stale `app.css`/`app.js` cached by the browser | hard-reload once (Ctrl/Cmd-Shift-R). The editor now re-measures itself and self-corrects, so this should not recur |
 | Editor looks like an unstyled pile of text | CodeMirror's CSS was blocked (ad-blocker, offline, corporate proxy) | expected — the app falls back to a plain textarea and everything still runs. Allow `cdnjs.cloudflare.com` to get syntax highlighting back |
