@@ -216,6 +216,32 @@ def test_atomic_json_store(tmp_path):
     assert data["milestones"]["proj"] == [0]
 
 
+def test_local_json_store_repairs_a_partial_progress_file(tmp_path):
+    from store import LocalJsonStore
+
+    path = tmp_path / "p.json"
+    path.write_text('{"milestones": {"task-forge": [0]}}', encoding="utf-8")
+    store = LocalJsonStore(path)
+    store.set_exercise(None, "tf-1", True)
+    data = store.get_progress()
+    assert data["exercises"]["tf-1"] is True
+    assert data["milestones"]["task-forge"] == [0]
+
+    path.write_text('{"exercises": {"tf-1": true}}', encoding="utf-8")
+    store.set_milestone(None, "task-forge", 1, True)
+    assert store.get_progress()["milestones"]["task-forge"] == [1]
+    assert store.get_progress()["exercises"]["tf-1"] is True
+
+    path.write_text('{"exercises": {}, "milestones": {"task-forge": "10"}}', encoding="utf-8")
+    store.set_milestone(None, "task-forge", 0, True)
+    assert store.get_progress()["milestones"]["task-forge"] == [0]
+
+    path.write_text("[1, 2, 3]", encoding="utf-8")
+    assert store.get_progress() == {"exercises": {}, "milestones": {}}
+    store.set_exercise(None, "tf-2", True)
+    assert store.get_progress()["exercises"]["tf-2"] is True
+
+
 def test_forwarded_for_uses_the_proxy_appended_hop(monkeypatch):
     import config
     from ratelimit import client_ip

@@ -62,6 +62,21 @@ certificates or leaderboard proof without a separate proctoring layer.
 Local mode records a pass only when `/api/run` checks succeed.
 Details: [DEPLOY.md](DEPLOY.md).
 
+## Local progress file
+
+Local mode stores progress in `app/data/progress.json`:
+
+```json
+{"exercises": {"tf-1": true}, "milestones": {"task-forge": [0]}}
+```
+
+A backup or hand edit that is valid JSON but omits `exercises` or `milestones`,
+or uses a non-object root, is repaired on the next read. The following save
+writes the repaired shape. A passed exercise is still stored. Milestone values
+that are not lists are dropped for that project and rebuilt from the index
+being saved. Corrupt JSON (not valid JSON at all) still starts fresh, same as
+before. Back up the file with the command in [RUNBOOK.md](RUNBOOK.md).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
