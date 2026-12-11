@@ -67,7 +67,7 @@ flowchart LR
 
 - Hosted compute is on the client (Pyodide)
 - Anonymous `/api/curriculum` gets short `Cache-Control`
-- SQLite rate-limit DB shared across uvicorn workers on one host
+- SQLite rate-limit DB shared across uvicorn workers on one host. Each `allow()` opens a connection, commits, and closes it. Leaving the handle open leaked one descriptor per write.
 
 ## Frontend styling invariant: markdown code blocks vs. the editor
 
