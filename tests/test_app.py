@@ -257,6 +257,20 @@ def test_rate_limiter_blocks(tmp_path):
     assert rl.allow("9.9.9.9")
 
 
+def test_rate_limiter_closes_sqlite_connections(tmp_path):
+    """A burst of checks must not keep one SQLite connection per request."""
+    import os
+
+    from ratelimit import RateLimiter
+
+    rl = RateLimiter(path=tmp_path / "rl.sqlite3", limit=100)
+    before = len(os.listdir("/proc/self/fd"))
+    for _ in range(40):
+        assert rl.allow("203.0.113.10")
+    after = len(os.listdir("/proc/self/fd"))
+    assert after - before < 8
+
+
 def test_safe_next_path_rejects_open_redirects(monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "unit-test-secret")
     for mod in ("config", "auth"):

@@ -43,24 +43,34 @@ class RateLimiter:
         return conn
 
     def allow(self, ip: str) -> bool:
-        """Return True if the request is allowed; record the hit when allowed."""
+        """Return True if the request is allowed; record the hit when allowed.
+
+        Each check opens its own connection and closes it before returning.
+        sqlite3's connection context manager commits or rolls back and leaves
+        the handle open, so a ``with`` around ``connect()`` leaked one file
+        descriptor per write until the worker hit its open-file limit.
+        """
         now = time.time()
         cutoff = now - 60.0
-        with self._lock, self._conn() as conn:
-            conn.execute("DELETE FROM hits WHERE ip = ? AND ts < ?", (ip, cutoff))
-            (count,) = conn.execute(
-                "SELECT COUNT(*) FROM hits WHERE ip = ? AND ts >= ?", (ip, cutoff)
-            ).fetchone()
-            if count >= self.limit:
+        with self._lock:
+            conn = self._conn()
+            try:
+                conn.execute("DELETE FROM hits WHERE ip = ? AND ts < ?", (ip, cutoff))
+                (count,) = conn.execute(
+                    "SELECT COUNT(*) FROM hits WHERE ip = ? AND ts >= ?", (ip, cutoff)
+                ).fetchone()
+                if count >= self.limit:
+                    conn.commit()
+                    return False
+                conn.execute("INSERT INTO hits (ip, ts) VALUES (?, ?)", (ip, now))
+                if now - self._last_prune > 300:
+                    # Drop stale rows for idle IPs so the table cannot grow forever.
+                    conn.execute("DELETE FROM hits WHERE ts < ?", (cutoff,))
+                    self._last_prune = now
                 conn.commit()
-                return False
-            conn.execute("INSERT INTO hits (ip, ts) VALUES (?, ?)", (ip, now))
-            if now - self._last_prune > 300:
-                # Drop stale rows for idle IPs so the table cannot grow forever.
-                conn.execute("DELETE FROM hits WHERE ts < ?", (cutoff,))
-                self._last_prune = now
-            conn.commit()
-            return True
+                return True
+            finally:
+                conn.close()
 
 
 def client_ip(request) -> str:
