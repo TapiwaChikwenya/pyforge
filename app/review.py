@@ -50,11 +50,17 @@ def build_review_queue(
             n_fail = int(fails.get(eid) or 0)
             if exercises_done.get(eid):
                 ts = _parse_ts(passed_at.get(eid))
-                age_days = (now - ts).days if ts else 14
+                # A pass with no timestamp is not "14 days old". Queue it only
+                # once we know when it was passed.
+                if ts is None:
+                    continue
+                age_days = (now - ts).days
                 if age_days >= 14:
                     items.append({
                         "kind": "exercise_review",
-                        "priority": 20 + min(age_days, 60),
+                        # Under a weak exercise (200+) and over a new interview
+                        # (at most 90). A due pass must fit in the 12-item desk.
+                        "priority": 100 + min(age_days, 60),
                         "project_id": p["id"],
                         "project_title": p["title"],
                         "exercise_id": eid,
@@ -64,7 +70,10 @@ def build_review_queue(
             elif n_fail >= 2:
                 items.append({
                     "kind": "weak_exercise",
-                    "priority": 80 + n_fail,
+                    # Above a due spaced review (at most 160) and a new
+                    # interview (at most 90). Otherwise the default limit of
+                    # 12 is filled entirely by new drills.
+                    "priority": 200 + n_fail,
                     "project_id": p["id"],
                     "project_title": p["title"],
                     "exercise_id": eid,

@@ -117,7 +117,45 @@ def test_review_queue(client):
     })
     assert r.status_code == 200
     kinds = {i["kind"] for i in r.json()["items"]}
-    assert "weak_exercise" in kinds or "interview" in kinds
+    assert "weak_exercise" in kinds
+
+
+def test_review_queue_orders_struggles_ahead_of_new_drills():
+    sys.path.insert(0, str(ROOT / "app"))
+    from datetime import datetime, timedelta, timezone
+
+    import review
+
+    now = datetime(2026, 12, 12, tzinfo=timezone.utc)
+    old = (now - timedelta(days=20)).isoformat()
+    items = review.build_review_queue(
+        {"exercises": {"tf-1": True}},
+        {
+            "exercise_passed_at": {"tf-1": old},
+            "exercise_fails": {"tf-2": 3},
+            "interview_reviewed_at": {},
+        },
+        now=now,
+        limit=12,
+    )
+    assert items[0]["kind"] == "weak_exercise"
+    assert items[0]["exercise_id"] == "tf-2"
+    assert any(
+        item["kind"] == "exercise_review" and item["exercise_id"] == "tf-1"
+        for item in items
+    )
+
+    undated = review.build_review_queue(
+        {"exercises": {"tf-1": True}},
+        {
+            "exercise_passed_at": {},
+            "exercise_fails": {},
+            "interview_reviewed_at": {},
+        },
+        now=now,
+        limit=12,
+    )
+    assert not any(item["kind"] == "exercise_review" for item in undated)
 
 
 def test_stack_tiers_present(client):

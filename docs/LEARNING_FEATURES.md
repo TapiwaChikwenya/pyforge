@@ -56,6 +56,8 @@ flowchart TD
 | Case | Behaviour |
 |------|-----------|
 | Solutions before pass | HTTP 403 |
+| Pass with no timestamp | Not queued for spaced review. A missing time is not treated as 14 days ago. |
+| Weak exercise vs new interviews | An exercise with 2 or more failed checks sorts first. A pass that is 14 or more days old, and has a stored timestamp, sorts ahead of never-reviewed interview drills. The default 12-item desk is not filled only by new questions. |
 | Failed re-run after a pass | Checkmark stays. The result panel still shows the error. A pass is recorded only from a successful local `/api/run` or, on hosted, from the browser honor system. |
 | Empty analytics | Friction table shows empty state |
 | Anonymous hosted portfolio | POST `/api/portfolio` with localStorage progress |
