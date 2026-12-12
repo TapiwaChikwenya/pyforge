@@ -53,6 +53,23 @@ python tests/test_exercises.py --skip-heavy
 CI (GitHub Actions) runs unit tests, the exercise harness (skipping heavy Spark),
 a hosted smoke check (`/api/run` must 404), and Terraform validate.
 
+## Shipped features
+
+| Feature | What it does |
+|---------|----------------|
+| Local sandbox | `POST /api/run` executes a project exercise and records a pass only when the checks succeed. |
+| Hosted Pyodide | Learner code runs in the browser. The server does not re-execute it. Pin stays `v314.0.3` until `tests/pyodide/run_compat.py` is re-run. Stable upstream on 2026-12-12 is still 314.0.8 (13 Nov 2026). 315.0.0a3 is a pre-release. |
+| Curriculum | 34 projects, 10 stages, 85 exercises. `GET /api/curriculum` returns the catalog plus the caller's progress. Anonymous hosted progress stays in the browser. |
+| First-hour onboarding | Dashboard card opens Task Forge / `tf-1`. |
+| Mentor | Unlocks after 3 failed checks. It does not dump the reference solution. |
+| Review desk | Weak exercises (2 or more fails) sort first. A pass with a known timestamp is due after 14 days and sorts ahead of new interview drills. A pass with no timestamp is not queued. |
+| Portfolio | Markdown artifact from progress. Hosted checkmarks are an honor system. |
+| Friction analytics | Event stream and drop-off ranking. |
+| Community solutions | Alternate solutions after a stored pass. `?passed=1` does not unlock them. |
+| GitHub sign-in | Optional hosted accounts. Progress for a signed-in user is stored in Postgres. |
+
+Details: [docs/LEARNING_FEATURES.md](docs/LEARNING_FEATURES.md).
+
 ## Hosted progress trust
 
 In hosted mode, exercise passes are **browser-verified** (honor system). The
