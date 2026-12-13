@@ -39,7 +39,7 @@ from analytics_store import ALLOWED_EVENTS, get_analytics
 from community_solutions import solutions_for
 from curriculum import FIRST_HOUR, PROJECTS, PROJECTS_BY_ID, STAGE_LAYOUT
 from portfolio import build_certificate_html, build_portfolio_markdown, progress_stats
-from progress_keys import KNOWN_EXERCISE_IDS, sanitize_progress
+from progress_keys import KNOWN_EXERCISE_IDS, recorded_milestone_count, sanitize_progress
 from ratelimit import RateLimiter, client_ip
 from review import build_review_queue
 from store import PostgresStore, build_store
@@ -240,7 +240,9 @@ def get_curriculum(request: Request) -> JSONResponse:
             "environment_command": p["environment"]["command"],
             "exercises_done": ex_done, "exercises_total": len(p["exercises"]),
             "exercise_ids": [e["id"] for e in p["exercises"]],
-            "milestones_done": len(progress["milestones"].get(p["id"], [])),
+            "milestones_done": recorded_milestone_count(
+                progress["milestones"].get(p["id"]), len(p["milestones"])
+            ),
             "milestones_total": len(p["milestones"]),
             "interview_total": len(p.get("interview", [])),
         })

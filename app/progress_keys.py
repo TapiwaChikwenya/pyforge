@@ -47,3 +47,22 @@ def sanitize_progress(progress: dict[str, Any] | None) -> dict[str, Any]:
                 milestones[pid] = sorted(set(clean))
 
     return {"exercises": exercises, "milestones": milestones}
+
+
+def recorded_milestone_count(raw: Any, total: int) -> int:
+    """How many distinct in-range milestone indexes are recorded.
+
+    A duplicated index, a bool, a string, or an index past the project must
+    not inflate the dashboard or mark the project complete.
+    """
+    if not isinstance(raw, list) or not isinstance(total, int) or isinstance(total, bool):
+        return 0
+    if total <= 0:
+        return 0
+    seen: set[int] = set()
+    for item in raw:
+        if isinstance(item, bool) or not isinstance(item, int):
+            continue
+        if 0 <= item < total:
+            seen.add(item)
+    return len(seen)

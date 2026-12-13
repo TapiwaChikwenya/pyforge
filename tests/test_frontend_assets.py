@@ -22,6 +22,8 @@ selector contract between markup and stylesheet is intact.
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -52,6 +54,32 @@ _RULE_RE = re.compile(r"([^{}]+)\{([^{}]*)\}", re.DOTALL)
 
 def _read(name: str) -> str:
     return (STATIC / name).read_text(encoding="utf-8")
+
+
+def test_milestone_checkbox_reverts_when_save_fails():
+    app_js = _read("app.js")
+    toggle = app_js.split("async function toggleMilestone", 1)[1].split("function confettiPulse", 1)[0]
+    assert "catch" in toggle
+    assert "paintMilestone(node, !nowDone)" in toggle
+    assert "Could not save that milestone" in toggle
+
+
+def test_dashboard_counts_only_in_range_milestones():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    source = _read("app.js")
+    start = source.index("function countRecordedMilestones")
+    end = source.index("/* Overlay anonymous progress")
+    script = source[start:end] + """
+if (countRecordedMilestones([0, 0, 2, true, "1", -1], 2) !== 1) {
+  console.error("expected one in-range milestone");
+  process.exit(1);
+}
+if (countRecordedMilestones([0, 1], 2) !== 2) process.exit(1);
+"""
+    completed = subprocess.run([node, "-e", script], check=False, capture_output=True, text=True)
+    assert completed.returncode == 0, completed.stderr or completed.stdout
 
 
 def test_signed_in_header_escapes_profile_fields():
