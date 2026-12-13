@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from curriculum import PROJECTS, STAGE_LAYOUT
+from progress_keys import recorded_milestone_count
 
 
 def progress_stats(progress: dict[str, Any]) -> dict[str, Any]:
@@ -15,11 +16,15 @@ def progress_stats(progress: dict[str, Any]) -> dict[str, Any]:
     total_ex = sum(len(p["exercises"]) for p in PROJECTS)
     total_ms = sum(len(p["milestones"]) for p in PROJECTS)
     done_ex = sum(1 for p in PROJECTS for e in p["exercises"] if exercises.get(e["id"]))
-    done_ms = sum(len(milestones.get(p["id"], [])) for p in PROJECTS)
+    done_ms = sum(
+        recorded_milestone_count(milestones.get(p["id"]), len(p["milestones"]))
+        for p in PROJECTS
+    )
     completed_projects = [
         p for p in PROJECTS
         if all(exercises.get(e["id"]) for e in p["exercises"])
-        and len(milestones.get(p["id"], [])) >= len(p["milestones"])
+        and recorded_milestone_count(milestones.get(p["id"]), len(p["milestones"]))
+        >= len(p["milestones"])
     ]
     return {
         "exercises_done": done_ex,
@@ -66,7 +71,7 @@ def build_portfolio_markdown(
         for pid in stage["project_ids"]:
             p = next(x for x in PROJECTS if x["id"] == pid)
             ex_done = sum(1 for e in p["exercises"] if exercises.get(e["id"]))
-            ms_done = len(milestones.get(pid, []))
+            ms_done = recorded_milestone_count(milestones.get(pid), len(p["milestones"]))
             status = "done" if ex_done == len(p["exercises"]) and ms_done >= len(p["milestones"]) else "in progress" if ex_done or ms_done else "not started"
             lines.append(
                 f"- **{p['num']}. {p['title']}** — {status} "

@@ -228,6 +228,17 @@ const LocalProgress = {
   clear() { const s = this._store(); if (s) { try { s.removeItem(this.KEY); } catch (e) {} } this._memory = null; },
 };
 
+/* Distinct in-range milestone indexes. Duplicates and junk do not count. */
+function countRecordedMilestones(idxs, total) {
+  const seen = new Set();
+  const limit = Number(total);
+  if (!Array.isArray(idxs) || !Number.isInteger(limit) || limit <= 0) return 0;
+  for (const item of idxs) {
+    if (Number.isInteger(item) && item >= 0 && item < limit) seen.add(item);
+  }
+  return seen.size;
+}
+
 /* Overlay anonymous progress onto a server payload that has none. */
 function applyLocalProgress(curr) {
   if (!isHosted() || STATE.user) return curr;
@@ -235,7 +246,7 @@ function applyLocalProgress(curr) {
   curr.progress = local;
   for (const p of curr.projects) {
     p.exercises_done = (p.exercise_ids || []).filter(id => local.exercises[id]).length;
-    p.milestones_done = (local.milestones[p.id] || []).length;
+    p.milestones_done = countRecordedMilestones(local.milestones[p.id], p.milestones_total);
   }
   return curr;
 }
@@ -873,17 +884,28 @@ async function recordExercise(id, passed) {
   // local mode already recorded it as part of /api/run
 }
 
+function paintMilestone(node, done) {
+  node.classList.toggle('done', done);
+  const box = node.querySelector('.box');
+  if (box) box.textContent = done ? '✓' : '';
+}
+
 async function toggleMilestone(i, node) {
   const nowDone = !node.classList.contains('done');
-  node.classList.toggle('done', nowDone);
-  node.querySelector('.box').textContent = nowDone ? '✓' : '';
+  paintMilestone(node, nowDone);
 
-  if (isHosted() && !STATE.user) {
-    current.milestones_done = LocalProgress.setMilestone(current.project.id, i, nowDone);
-  } else {
-    const out = await api.post('/api/milestone', {
-      project_id: current.project.id, index: i, done: nowDone });
-    current.milestones_done = out.milestones_done || [];
+  try {
+    if (isHosted() && !STATE.user) {
+      current.milestones_done = LocalProgress.setMilestone(current.project.id, i, nowDone);
+    } else {
+      const out = await api.post('/api/milestone', {
+        project_id: current.project.id, index: i, done: nowDone });
+      current.milestones_done = out.milestones_done || [];
+    }
+  } catch (e) {
+    paintMilestone(node, !nowDone);
+    banner('Could not save that milestone. It is unchanged.', true);
+    return;
   }
   refreshHeaderProgress();
 }

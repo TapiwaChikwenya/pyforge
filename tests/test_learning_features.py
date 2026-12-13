@@ -49,6 +49,20 @@ def test_onboarding_and_first_hour(client):
     assert cur["projects"][0]["stack_tier"] == "light"
 
 
+def test_milestone_counts_ignore_duplicates_and_junk():
+    from curriculum import PROJECTS_BY_ID
+    from portfolio import progress_stats
+    from progress_keys import recorded_milestone_count
+
+    project = PROJECTS_BY_ID["task-forge"]
+    total = len(project["milestones"])
+    raw = [0, 0, total, True, "1", -1]
+    assert recorded_milestone_count(raw, total) == 1
+    stats = progress_stats({"exercises": {}, "milestones": {"task-forge": raw}})
+    assert stats["milestones_done"] == 1
+    assert "task-forge" not in stats["completed_project_ids"]
+
+
 def test_certificate_escapes_display_name():
     from portfolio import build_certificate_html, build_portfolio_markdown
 

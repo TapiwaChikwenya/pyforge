@@ -59,6 +59,7 @@ flowchart TD
 | Failed re-run after a pass | Checkmark stays. The result panel still shows the error. A pass is recorded only from a successful local `/api/run` or, on hosted, from the browser honor system. |
 | Empty analytics | Friction table shows empty state |
 | Anonymous hosted portfolio | POST `/api/portfolio` with localStorage progress |
+| Milestone save fails | The checkbox returns to the previous state. The total counts only distinct indexes inside the project. |
 
 ## Security considerations
 

@@ -55,6 +55,8 @@ a hosted smoke check (`/api/run` must 404), and Terraform validate.
 
 ## Hosted progress trust
 
+Milestone totals count each in-range index once. A duplicated index, a boolean, or an index past the project does not raise the percent or mark the project complete. If saving a milestone checkbox fails, the box returns to the state the server still has.
+
 In hosted mode, exercise passes are **browser-verified** (honor system). The
 server validates known exercise IDs and requires sign-in for cross-device
 storage; it does **not** re-execute checks. Do not use checkmarks as
