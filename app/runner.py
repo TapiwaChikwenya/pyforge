@@ -19,6 +19,7 @@ to untrusted networks; see RUNBOOK.md §Security.
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -97,9 +98,37 @@ def _posix_limits() -> None:
         pass
 
 
-def run_exercise(user_code: str, check_code: str, heavy: bool = False) -> dict:
+def _kill_process_group(proc: subprocess.Popen) -> None:
+    """Stop the exercise and every child it started.
+
+    ``subprocess.run`` only kills the direct child. A Spark driver that hits
+    the wall-clock timeout used to leave its JVM workers running. The child
+    is started in its own session so this signal does not hit the app.
+    """
+    if os.name == "posix":
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            proc.kill()
+    else:
+        proc.kill()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=5)
+
+
+def run_exercise(
+    user_code: str,
+    check_code: str,
+    heavy: bool = False,
+    timeout: float | None = None,
+) -> dict:
     """Run user code + checks; return {passed, output, error, timed_out}."""
-    timeout = HEAVY_TIMEOUT if heavy else DEFAULT_TIMEOUT
+    limit = HEAVY_TIMEOUT if heavy else DEFAULT_TIMEOUT
+    if timeout is not None:
+        limit = timeout
 
     script = (
         f"_USER_SOURCE = {user_code!r}\n"
@@ -111,32 +140,35 @@ def run_exercise(user_code: str, check_code: str, heavy: bool = False) -> dict:
     with tempfile.TemporaryDirectory(prefix="pyforge-ex-") as tmp:
         script_path = Path(tmp) / "exercise.py"
         script_path.write_text(script, encoding="utf-8")
-        run_kwargs: dict = {
+        popen_kwargs: dict = {
             "args": [sys.executable, "-I", str(script_path)],
-            "capture_output": True,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
             "text": True,
-            "timeout": timeout,
             "cwd": tmp,
             "env": sandbox_env(tmp),
         }
         # preexec_fn is POSIX-only (unsupported on Windows).
         if os.name == "posix":
-            run_kwargs["preexec_fn"] = _posix_limits
+            popen_kwargs["start_new_session"] = True
+            popen_kwargs["preexec_fn"] = _posix_limits
+        proc = subprocess.Popen(**popen_kwargs)
         try:
-            proc = subprocess.run(**run_kwargs)
+            stdout, stderr = proc.communicate(timeout=limit)
         except subprocess.TimeoutExpired:
+            _kill_process_group(proc)
             return {
                 "passed": False,
                 "output": "",
                 "error": (
-                    f"Timed out after {timeout}s. Infinite loop? "
+                    f"Timed out after {limit}s. Infinite loop? "
                     f"(Spark exercises get {HEAVY_TIMEOUT}s.)"
                 ),
                 "timed_out": True,
             }
 
-    out = (proc.stdout or "")[:MAX_OUTPUT_CHARS]
-    err = (proc.stderr or "")[:MAX_OUTPUT_CHARS]
+    out = (stdout or "")[:MAX_OUTPUT_CHARS]
+    err = (stderr or "")[:MAX_OUTPUT_CHARS]
     return {
         "passed": proc.returncode == 0,
         "output": out,

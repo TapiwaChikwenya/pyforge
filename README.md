@@ -6,7 +6,7 @@ Project-based learning platform: **Python → algorithms → SQL/NoSQL → ETL �
 
 | Mode | Who | Code execution | Progress |
 |------|-----|----------------|----------|
-| **local** (default) | you, on your machine | sandboxed server subprocess | JSON file |
+| **local** (default) | you, on your machine | sandboxed server subprocess. A timeout kills that process group, including a child Spark JVM, instead of leaving it running | JSON file |
 | **hosted** | public site | browser via [Pyodide](https://pyodide.org) — server never runs learner code | Postgres (signed-in) / `localStorage` (anonymous) |
 
 ## Quick start (local)
