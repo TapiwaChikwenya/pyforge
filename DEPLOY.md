@@ -107,6 +107,11 @@ Progress lives in the `pyforge-db` volume and survives rebuilds.
 ### Backups
 
 Automated daily dumps (Terraform EC2 installs a cron): `scripts/backup_postgres.sh`.
+The script runs `pg_dump` inside the Postgres container so it uses that
+container's `POSTGRES_USER` and `POSTGRES_DB`. A failed dump is written to a
+`.partial` file and deleted. Only a gzip that passes `gzip -t` is renamed into
+`BACKUP_DIR`. `RETAIN_DAYS` must be a non-negative integer.
+
 Manual:
 
 ```bash

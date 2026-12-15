@@ -53,6 +53,44 @@ python tests/test_exercises.py --skip-heavy
 CI (GitHub Actions) runs unit tests, the exercise harness (skipping heavy Spark),
 a hosted smoke check (`/api/run` must 404), and Terraform validate.
 
+## HTTP surface
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/` | Curriculum UI |
+| GET | `/healthz` | Liveness. Hosted mode returns 503 when Postgres is down |
+| GET | `/api/curriculum` | Project list with the caller's progress counts |
+| GET | `/api/project/{pid}` | One project, exercises, and mentor fields |
+| GET | `/api/me` | Signed-in user, or null |
+| GET | `/api/onboarding` | First-hour start payload |
+| GET | `/api/progress` | Current progress document |
+| POST | `/api/progress/exercise` | Hosted honor-system pass. Local mode records a pass only from `/api/run` |
+| POST | `/api/milestone` | Check a known milestone index |
+| POST | `/api/progress/merge` | Hosted only. Fold anonymous local progress into the account |
+| GET, POST | `/api/portfolio`, `/api/portfolio.md` | Portfolio markdown. Anonymous hosted callers POST their local progress |
+| GET, POST | `/api/certificate` | Honor-system certificate HTML |
+| POST | `/api/analytics/event` | Friction events |
+| GET | `/api/analytics/friction` | Drop-off ranking |
+| POST | `/api/review` | Spaced-review and interview queue |
+| GET, POST | `/api/solutions/{exercise_id}` | Alternate solutions after a pass. `?passed=1` does not unlock them |
+| GET | `/auth/login`, `/auth/callback` | GitHub sign-in |
+| GET, POST | `/auth/logout` | Clear the session |
+| POST | `/api/run`, `/api/scratch`, `/api/lint` | Local mode only. Hosted mode does not mount these |
+
+Learning behavior (onboarding, mentor after 3 failures, review desk, portfolio, analytics, community solutions) is specified in [docs/LEARNING_FEATURES.md](docs/LEARNING_FEATURES.md).
+
+```mermaid
+flowchart TD
+  browser[Browser] --> ui[GET /]
+  ui --> curriculum[GET /api/curriculum]
+  ui --> run{Mode}
+  run -->|local| apiRun[POST /api/run sandboxed subprocess]
+  run -->|hosted| pyodide[Pyodide in the browser]
+  pyodide --> honor[POST /api/progress/exercise]
+  apiRun --> file[Local progress file]
+  honor --> pg[Postgres when signed in]
+```
+
 ## Hosted progress trust
 
 In hosted mode, exercise passes are **browser-verified** (honor system). The
