@@ -136,6 +136,11 @@ def test_passing_run_records_the_exercise(local_client, monkeypatch):
     assert progress["exercises"].get(exercise_id) is True
 
 
+def test_scratch_rejects_oversized_submission(local_client):
+    r = local_client.post("/api/scratch", json={"code": "x" * 200_001})
+    assert r.status_code == 422
+
+
 def test_run_rejects_oversized_submission(local_client):
     cur = local_client.get("/api/curriculum").json()
     pid = cur["projects"][0]["id"]
