@@ -198,7 +198,12 @@ class PostgresStore:
                     out["exercises"][key] = True
                 else:
                     project_id, _, idx = key.rpartition(":")
-                    out["milestones"].setdefault(project_id, []).append(int(idx))
+                    try:
+                        milestone_index = int(idx)
+                    except (TypeError, ValueError):
+                        # A corrupt row must not 500 every progress read.
+                        continue
+                    out["milestones"].setdefault(project_id, []).append(milestone_index)
         for pid in out["milestones"]:
             out["milestones"][pid].sort()
         return out

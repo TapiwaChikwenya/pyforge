@@ -494,7 +494,7 @@ if not config.HOSTED:
     from runner import run_exercise, run_scratch
 
     class ScratchRequest(BaseModel):
-        code: str
+        code: str = Field(max_length=200_000)
         heavy: bool = False
 
     @app.post("/api/run")

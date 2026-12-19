@@ -467,7 +467,13 @@ function updateHeader() {
     total += p.exercises_total + p.milestones_total;
     done += (prog.milestones[p.id] || []).length;
   }
-  done += Object.keys(prog.exercises || {}).length;
+  const known = new Set();
+  for (const p of curriculum.projects) {
+    for (const id of (p.exercise_ids || [])) known.add(id);
+  }
+  for (const id of Object.keys(prog.exercises || {})) {
+    if (known.has(id) && prog.exercises[id]) done += 1;
+  }
   const pct = total ? Math.round(done / total * 100) : 0;
   document.getElementById('hdr-bar').style.width = pct + '%';
   document.getElementById('hdr-count').textContent = `${pct}% of the path`;

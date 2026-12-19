@@ -54,6 +54,14 @@ def _read(name: str) -> str:
     return (STATIC / name).read_text(encoding="utf-8")
 
 
+def test_header_progress_counts_only_curriculum_exercise_ids():
+    app_js = _read("app.js")
+    header = app_js.split("function updateHeader()", 1)[1].split("async function refreshHeaderProgress()", 1)[0]
+    assert "exercise_ids" in header
+    assert "known.has(id)" in header
+    assert "Object.keys(prog.exercises || {}).length" not in header
+
+
 def test_signed_in_header_escapes_profile_fields():
     """GitHub login and avatar are written into attributes. Quotes must not break out."""
     features = _read("features.js")

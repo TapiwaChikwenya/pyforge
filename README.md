@@ -4,6 +4,29 @@ Project-based learning platform: **Python → algorithms → SQL/NoSQL → ETL �
 
 34 projects · 10 stages · 85 exercises. Dual runtime:
 
+## Features
+
+| Feature | Local | Hosted |
+|---|---|---|
+| Curriculum | 34 projects, 10 stages, 85 exercises at `/` and `GET /api/curriculum` | same catalog |
+| Code run | sandboxed `POST /api/run` (200,000 character cap) | Pyodide in the browser, CDN v314.0.3. `/api/run` is absent |
+| Scratch pad | `POST /api/scratch` (same 200,000 character cap) | not available |
+| Lint | `POST /api/lint` | in-browser |
+| Pass recorded | only after `/api/run` checks succeed; a later failure keeps the pass | browser `localStorage` (anonymous) or Postgres (signed-in). Honor system |
+| Progress merge | not used | `POST /api/progress/merge` allow-lists known exercise ids |
+| Milestones | project page checkboxes | same; not re-checked |
+| First hour | onboarding card → Task Forge / `tf-1` | same |
+| Mentor | unlocks after 3 failed checks | same |
+| Review desk | spaced exercise review, weak exercises, interview drills | same |
+| Portfolio and certificate | `/api/portfolio`, `/api/portfolio.md`, `/api/certificate` | anonymous POST of browser progress |
+| Community solutions | `/api/solutions/{id}` after a pass | unlocked from sanitized posted progress, not `?passed=1` |
+| Friction report | `GET /api/analytics/friction` | same endpoint; counts are server-wide |
+| Health | `GET /healthz` | same |
+| Auth | none | GitHub OAuth: `/auth/login`, `/auth/callback`, `/auth/logout` |
+| Stack profiles | Compose `db`, `spark`, `airflow` | Environment tab shows the local command |
+
+## Runtime modes
+
 | Mode | Who | Code execution | Progress |
 |------|-----|----------------|----------|
 | **local** (default) | you, on your machine | sandboxed server subprocess | JSON file |
@@ -46,7 +69,7 @@ pip install -r app/requirements-hosted.txt
 pip install pytest httpx
 pip install -r app/requirements.txt   # only if you need the local exercise runner
 
-pytest tests/test_app.py -q
+pytest tests/test_app.py tests/test_frontend_assets.py tests/test_learning_features.py tests/test_pyodide_pin.py tests/test_runner_sandbox.py -q
 python tests/test_exercises.py --skip-heavy
 ```
 
