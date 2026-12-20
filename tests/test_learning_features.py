@@ -96,6 +96,18 @@ def test_community_solutions_gated(client):
     assert len(r.json()["solutions"]) >= 1
 
 
+def test_analytics_store_keeps_both_process_writes(tmp_path):
+    from analytics_store import AnalyticsStore
+
+    path = tmp_path / "analytics.json"
+    first = AnalyticsStore(path)
+    second = AnalyticsStore(path)
+    first.record("exercise_open", exercise_id="tf-1", project_id="task-forge")
+    second.record("exercise_fail", exercise_id="tf-1", project_id="task-forge")
+    rows = first._read()
+    assert [row["event"] for row in rows] == ["exercise_open", "exercise_fail"]
+
+
 def test_analytics_friction(client):
     for ev in ("exercise_open", "exercise_fail", "exercise_fail", "exercise_pass"):
         assert client.post("/api/analytics/event", json={

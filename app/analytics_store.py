@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import threading
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import config
 
@@ -27,18 +29,57 @@ class AnalyticsStore:
         self.path = path or Path(__file__).parent / "data" / "analytics.json"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
+        self._lock_path = self.path.with_suffix(self.path.suffix + ".lock")
+
+    @contextmanager
+    def _exclusive(self) -> Iterator[None]:
+        """Serialize writers across threads and uvicorn workers."""
+        self._lock_path.parent.mkdir(parents=True, exist_ok=True)
+        handle = open(self._lock_path, "a+b")
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0)
+                if handle.read(1) == b"":
+                    handle.write(b"0")
+                    handle.flush()
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            with self._lock:
+                yield
+        finally:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            finally:
+                handle.close()
 
     def _read(self) -> list[dict[str, Any]]:
         if not self.path.exists():
             return []
         try:
-            return json.loads(self.path.read_text(encoding="utf-8"))
+            payload = json.loads(self.path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             log.warning("corrupt analytics file — resetting")
             return []
+        return payload if isinstance(payload, list) else []
 
     def _write(self, rows: list[dict[str, Any]]) -> None:
-        self.path.write_text(json.dumps(rows[-5000:], indent=2), encoding="utf-8")
+        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
+        tmp.write_text(json.dumps(rows[-5000:], indent=2), encoding="utf-8")
+        tmp.replace(self.path)
 
     def record(
         self,
@@ -59,13 +100,13 @@ class AnalyticsStore:
             "user_id": user_id,
             "meta": meta or {},
         }
-        with self._lock:
+        with self._exclusive():
             rows = self._read()
             rows.append(row)
             self._write(rows)
 
     def friction_report(self, limit: int = 10) -> list[dict[str, Any]]:
-        with self._lock:
+        with self._exclusive():
             rows = self._read()
         opens: dict[str, int] = defaultdict(int)
         fails: dict[str, int] = defaultdict(int)

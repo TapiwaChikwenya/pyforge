@@ -246,7 +246,12 @@ class PostgresStore:
                    WHERE user_id=%s AND kind='milestone' AND item_key LIKE %s""",
                 (user_id, f"{project_id}:%"),
             )
-            done_idx = sorted(int(k.rpartition(":")[2]) for (k,) in cur.fetchall())
+            done_idx = []
+            for (k,) in cur.fetchall():
+                suffix = str(k).rpartition(":")[2]
+                if suffix.isdigit():
+                    done_idx.append(int(suffix))
+            done_idx.sort()
         return done_idx
 
     def merge(self, user_id: int, progress: dict[str, Any]) -> None:

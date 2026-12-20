@@ -200,7 +200,13 @@ const LocalProgress = {
   read() {
     const s = this._store();
     if (!s) return this._memory || (this._memory = { exercises: {}, milestones: {} });
-    try { return JSON.parse(s.getItem(this.KEY)) || { exercises: {}, milestones: {} }; }
+    try {
+      const raw = JSON.parse(s.getItem(this.KEY)) || {};
+      return {
+        exercises: raw.exercises && typeof raw.exercises === 'object' ? raw.exercises : {},
+        milestones: raw.milestones && typeof raw.milestones === 'object' ? raw.milestones : {},
+      };
+    }
     catch (e) { return { exercises: {}, milestones: {} }; }
   },
   write(p) {
@@ -835,7 +841,12 @@ async function runExercise(id, heavy) {
       res.textContent = (out.output || 'Passed!').trim();
       current.exercises_passed[id] = true;
       document.getElementById('ex-' + id).classList.add('passed');
-      await recordExercise(id, true);
+      try {
+        await recordExercise(id, true);
+      } catch (saveError) {
+        // The check passed. A later save failure is not a failed attempt.
+        say('Passed here, but progress was not saved: ' + (saveError.message || saveError));
+      }
       if (F) {
         F.ReviewState.markPassed(id);
         F.track('exercise_pass', { exercise_id: id, project_id: current.project.id });

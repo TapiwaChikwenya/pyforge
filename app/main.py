@@ -583,6 +583,11 @@ def healthz(request: Request) -> Response:
             return JSONResponse(payload, status_code=503)
     elif config.HOSTED and store is None:
         payload["db"] = "unconfigured"
+        # CI smoke boots hosted mode without Postgres. A configured URL with
+        # no store means progress cannot be saved, so readiness must fail.
+        if config.DATABASE_URL:
+            payload["ok"] = False
+            return JSONResponse(payload, status_code=503)
     return JSONResponse(payload)
 
 
