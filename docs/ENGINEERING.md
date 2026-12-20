@@ -22,7 +22,7 @@ when hosted publicly — without changing the curriculum pedagogy.
 | `PYFORGE_MODE`, env secrets | Mode-gated API surface |
 | Learner code (local only) | Pass/fail from sandboxed subprocess |
 | Browser progress posts (hosted) | Whitelisted rows in Postgres |
-| `/healthz` probes | 200 ready / 503 DB down (hosted) |
+| `/healthz` probes | 200 ready / 503 DB down or hosted `DATABASE_URL` with no store |
 
 ## Dependencies
 
@@ -50,6 +50,7 @@ flowchart LR
 | Unknown exercise/milestone on write/merge | dropped or 404 |
 | OAuth state replay | 400 after nonce consume |
 | Postgres down (hosted) | `/healthz` → 503 |
+| Hosted `DATABASE_URL` set but store missing | `/healthz` → 503 |
 | Corrupt local JSON progress | start fresh + warning log |
 
 ## Security considerations

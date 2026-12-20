@@ -176,6 +176,22 @@ def test_solution_query_flag_does_not_unlock(hosted_client):
     assert allowed.json()["unlocked"] is True
 
 
+def test_healthz_hosted_without_database_stays_up_for_smoke(hosted_client):
+    client, _ = hosted_client
+    r = client.get("/healthz")
+    assert r.status_code == 200
+    assert r.json()["db"] == "unconfigured"
+
+
+def test_healthz_hosted_fails_when_database_url_has_no_store(hosted_client, monkeypatch):
+    client, main_mod = hosted_client
+    monkeypatch.setattr(main_mod.config, "DATABASE_URL", "postgresql://pyforge@db/pyforge")
+    main_mod.app.state.store = None
+    r = client.get("/healthz")
+    assert r.status_code == 503
+    assert r.json()["ok"] is False
+
+
 def test_run_absent_in_hosted(hosted_client):
     client, _ = hosted_client
     r = client.post("/api/run", json={"project_id": "x", "exercise_id": "y", "code": ""})

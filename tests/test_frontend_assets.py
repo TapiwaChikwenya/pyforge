@@ -69,6 +69,16 @@ def test_signed_in_header_escapes_profile_fields():
     assert "safeAvatarUrl" in auth
 
 
+def test_local_progress_repairs_a_partial_blob_and_save_errors_are_not_fails():
+    app_js = _read("app.js")
+    assert "raw.exercises && typeof raw.exercises === 'object'" in app_js
+    assert "raw.milestones && typeof raw.milestones === 'object'" in app_js
+    assert "Passed here, but progress was not saved" in app_js
+    passed = app_js.split("if (out.passed)", 1)[1].split("} else {", 1)[0]
+    assert "recordExercise" in passed
+    assert "exercise_fail" not in passed
+
+
 def _rules(css: str) -> list[tuple[frozenset[str], str]]:
     """Return (selector set, declaration block) pairs, comments stripped.
 
