@@ -545,7 +545,20 @@ async function maybeMergeLocalProgress() {
 let current = null;   // { project, exercises_passed, milestones_done }
 
 async function showProject(pid) {
-  current = await api.get('/api/project/' + pid);
+  try {
+    current = await api.get('/api/project/' + pid);
+  } catch (err) {
+    current = null;
+    showDashboard();
+    const main = document.getElementById('main');
+    if (main) {
+      const note = document.createElement('p');
+      note.className = 'tool-meta';
+      note.textContent = 'That project link is not on this path.';
+      main.prepend(note);
+    }
+    return;
+  }
   // Anonymous hosted visitors keep progress in the browser, not on the server.
   if (isHosted() && !STATE.user) {
     const local = LocalProgress.read();
@@ -726,10 +739,7 @@ function switchTab(name) {
       const ta = document.getElementById('code-' + ex.id);
       if (ta) ta.value = ex.starter_code;
       hintsShown[ex.id] = 0;
-      if (F) {
-        F.track('exercise_open', { exercise_id: ex.id, project_id: p.id });
-        if (current.exercises_passed[ex.id]) F.loadCommunitySolutions(ex.id);
-      }
+      if (F && current.exercises_passed[ex.id]) F.loadCommunitySolutions(ex.id);
     }
     // The expanded exercise gets its editor on the next frame, once the browser
     // has laid the new markup out. The rest are built when they are opened.
@@ -795,8 +805,11 @@ function toggleEx(id) {
   const node = document.getElementById('ex-' + id);
   const nowOpen = !node.classList.contains('open');
   node.classList.toggle('open', nowOpen);
-  if (nowOpen && window.PyForgeFeatures && window.PyForgeFeatures.ResumeState && current) {
-    window.PyForgeFeatures.ResumeState.save({ project_id: current.project.id, exercise_id: id });
+  if (nowOpen && window.PyForgeFeatures && current) {
+    if (window.PyForgeFeatures.ResumeState) {
+      window.PyForgeFeatures.ResumeState.save({ project_id: current.project.id, exercise_id: id });
+    }
+    window.PyForgeFeatures.track('exercise_open', { exercise_id: id, project_id: current.project.id });
   }
   // Create on first open, re-measure on later ones — on the next frame, so the
   // browser has applied the class and the element is genuinely visible.

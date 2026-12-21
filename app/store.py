@@ -198,7 +198,12 @@ class PostgresStore:
                     out["exercises"][key] = True
                 else:
                     project_id, _, idx = key.rpartition(":")
-                    out["milestones"].setdefault(project_id, []).append(int(idx))
+                    try:
+                        parsed = int(idx)
+                    except (TypeError, ValueError):
+                        log.warning("skipping non-numeric milestone key %r", key)
+                        continue
+                    out["milestones"].setdefault(project_id, []).append(parsed)
         for pid in out["milestones"]:
             out["milestones"][pid].sort()
         return out

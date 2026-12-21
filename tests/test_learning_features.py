@@ -107,6 +107,15 @@ def test_analytics_friction(client):
     assert items and items[0]["exercise_id"] == "tf-1"
 
 
+def test_resume_open_is_accepted(client):
+    response = client.post("/api/analytics/event", json={
+        "event": "resume_open",
+        "exercise_id": "tf-1",
+        "project_id": "task-forge",
+    })
+    assert response.status_code == 200
+
+
 def test_review_queue(client):
     r = client.post("/api/review", json={
         "review_state": {
