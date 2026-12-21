@@ -28,7 +28,7 @@ analytics, gated community solutions, and local deep-links for JVM exercises.
 | Progress + optional review_state | Portfolio markdown, review queue |
 | `exercise_fail` ×3 | Mentor walkthrough panel |
 | Passed exercise id | Community solutions JSON |
-| Analytics events | Friction report rows |
+| Analytics events | Friction report rows for this deployment |
 
 ## Dependencies
 

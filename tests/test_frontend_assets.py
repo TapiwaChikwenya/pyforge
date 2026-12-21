@@ -153,3 +153,11 @@ def test_solutions_are_rendered_inside_the_exercise_body():
     ex_body = app_js.split('<div class="ex-body">', 1)
     assert len(ex_body) == 2, "exercise markup no longer contains .ex-body"
     assert "solutionsSlotHtml(ex)" in ex_body[1], "solutions slot moved out of .ex-body"
+
+
+def test_exercise_open_is_tracked_when_an_exercise_is_expanded():
+    app_js = _read("app.js")
+    render_loop = app_js.split("Seed the textareas now", 1)[1].split("toggleEx", 1)[0]
+    assert "exercise_open" not in render_loop
+    toggle = app_js.split("function toggleEx", 1)[1].split("function resetExercise", 1)[0]
+    assert "exercise_open" in toggle

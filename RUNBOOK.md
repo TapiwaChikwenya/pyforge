@@ -209,7 +209,7 @@ pyforge/
 │   ├── curriculum*.py          # all 34 projects across 10 stages
 │   ├── enrichment*.py          # per-exercise refreshers, hints, objectives, links
 │   ├── interviews_core.py      # interview Q&A for the stage 1/7/8 projects
-│   └── static/index.html       # the UI (dark, single file, CodeMirror + live lint)
+│   └── static/                 # UI: index.html, app.js, features.js, app.css
 ├── jupyter/Dockerfile          # pyspark-notebook + psycopg2/pymongo/redis/duckdb/sklearn + JDBC
 ├── airflow/
 │   ├── Dockerfile              # airflow + JRE + pyspark + spark provider

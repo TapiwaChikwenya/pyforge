@@ -18,7 +18,7 @@ ALLOWED_EVENTS = frozenset({
     "exercise_open", "exercise_run", "exercise_fail", "exercise_pass",
     "project_open", "onboarding_start", "onboarding_complete",
     "review_open", "review_complete", "portfolio_export",
-    "mentor_unlock", "solution_view",
+    "mentor_unlock", "solution_view", "resume_open",
 })
 
 
