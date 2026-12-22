@@ -65,6 +65,8 @@ flowchart TD
 - Certificate and portfolio are explicitly honor-system on hosted mode.
 - Community solutions require a stored pass, or a POST of sanitized anonymous local progress. `?passed=1` does not unlock them.
 - Mentor debrief never includes reference solution source.
+- Hosted `GET /api/analytics/friction` requires a signed-in user. Local mode keeps the report open on the machine.
+- Hosted friction ranks site-wide events from `analytics.json`, not one browser.
 
 ## Performance considerations
 
@@ -78,6 +80,7 @@ flowchart TD
 | No onboarding card | `localStorage.pyforge_onboarding_v1 === '1'` — clear it |
 | Mentor never unlocks | Fail the check 3 times (not syntax-only editor edits) |
 | Friction empty | Run exercises; events write to `app/data/analytics.json` |
+| Hosted friction 401 | Sign in. Anonymous hosted visitors cannot read the site-wide report |
 | Solutions 403 | Pass the exercise first |
 
 ## Test commands

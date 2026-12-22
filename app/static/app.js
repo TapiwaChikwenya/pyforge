@@ -235,7 +235,11 @@ function applyLocalProgress(curr) {
   curr.progress = local;
   for (const p of curr.projects) {
     p.exercises_done = (p.exercise_ids || []).filter(id => local.exercises[id]).length;
-    p.milestones_done = (local.milestones[p.id] || []).length;
+    const totalMs = Number(p.milestones_total) || 0;
+    p.milestones_done = (local.milestones[p.id] || []).filter((idx) => {
+      const n = Number(idx);
+      return Number.isInteger(n) && n >= 0 && n < totalMs;
+    }).length;
   }
   return curr;
 }

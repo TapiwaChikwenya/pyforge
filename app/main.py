@@ -443,7 +443,10 @@ def analytics_event(req: AnalyticsEvent, request: Request) -> dict[str, Any]:
 
 
 @app.get("/api/analytics/friction")
-def analytics_friction(limit: int = 10) -> dict[str, Any]:
+def analytics_friction(request: Request, limit: int = 10) -> dict[str, Any]:
+    # Hosted friction is site-wide telemetry. Keep it off the anonymous public API.
+    if config.HOSTED:
+        _require_user(request)
     limit = max(1, min(limit, 25))
     return {"items": get_analytics().friction_report(limit=limit)}
 
