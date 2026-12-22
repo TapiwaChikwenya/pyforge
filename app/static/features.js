@@ -313,7 +313,23 @@ async function openReviewExercise(pid, eid) {
 
 /* ---------- friction analytics ---------- */
 async function showFrictionDesk() {
-  const out = await api.get('/api/analytics/friction?limit=10');
+  let out;
+  try {
+    out = await api.get('/api/analytics/friction?limit=10');
+  } catch (err) {
+    const hosted = typeof isHosted === 'function' && isHosted();
+    const needsSignIn = hosted && err && err.status === 401;
+    $main.innerHTML = `
+      <button class="back" onclick="showDashboard()">← Back to the path</button>
+      <div class="hero">
+        <h2>Friction report</h2>
+        <p>${needsSignIn
+          ? 'Sign in to view the hosted friction report. Anonymous visitors cannot read site-wide learning events.'
+          : 'Could not load the friction report.'}</p>
+      </div>`;
+    window.scrollTo(0, 0);
+    return;
+  }
   const items = out.items || [];
   const rows = items.length ? items.map((it, i) => `
     <tr>
@@ -325,11 +341,14 @@ async function showFrictionDesk() {
       <td>${Math.round((it.fail_rate || 0) * 100)}%</td>
       <td>${it.drop_score}</td>
     </tr>`).join('') : `<tr><td colspan="7">No analytics yet — run a few exercises first.</td></tr>`;
+  const hosted = typeof isHosted === 'function' && isHosted();
   $main.innerHTML = `
     <button class="back" onclick="showDashboard()">← Back to the path</button>
     <div class="hero">
       <h2>Friction report</h2>
-      <p>Lightweight drop-off signals from this machine's learning events. Fix the top offenders before adding more content.</p>
+      <p>${hosted
+        ? 'Site-wide drop-off signals from hosted learning events. Fix the top offenders before adding more content.'
+        : "Lightweight drop-off signals from this machine's learning events. Fix the top offenders before adding more content."}</p>
     </div>
     <div class="panel" style="overflow-x:auto">
       <table class="friction-table">

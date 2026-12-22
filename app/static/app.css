@@ -84,6 +84,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
 /* ---------- dashboard first viewport ---------- */
 .dash-hero {
   position: relative;
+  z-index: 9;
   padding: 28px 0 22px;
   animation: rise .45s ease both;
 }
@@ -129,7 +130,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
   color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: underline;
   text-underline-offset: 3px;
 }
-.more-tools { position: relative; }
+.more-tools { position: relative; z-index: 9; }
 .more-tools summary {
   list-style: none; cursor: pointer; color: var(--muted); font-size: 13px;
   font-weight: 600; padding: 10px 4px;
@@ -137,7 +138,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
 .more-tools summary::-webkit-details-marker { display: none; }
 .more-tools[open] summary { color: var(--text); }
 .more-panel {
-  position: absolute; left: 0; top: 100%; z-index: 5; min-width: 200px;
+  position: absolute; left: 0; top: 100%; z-index: 9; min-width: 200px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
   padding: 6px; box-shadow: none;
 }

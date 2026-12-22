@@ -312,6 +312,18 @@ def test_allow_anonymous_false_blocks_api(monkeypatch, tmp_path):
         assert r.status_code == 401
 
 
+def test_hosted_friction_requires_sign_in(hosted_client):
+    client, _main_mod = hosted_client
+    response = client.get("/api/analytics/friction")
+    assert response.status_code == 401
+
+
+def test_local_friction_stays_open(local_client):
+    response = local_client.get("/api/analytics/friction")
+    assert response.status_code == 200
+    assert "items" in response.json()
+
+
 def test_curriculum_integrity():
     """Every exercise has enrichment fields; every project has interview Q&A."""
     from curriculum import PROJECTS

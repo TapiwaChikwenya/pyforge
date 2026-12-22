@@ -147,6 +147,18 @@ def test_community_solutions_markup_matches_the_styled_selector():
     )
 
 
+def test_anonymous_milestone_overlay_ignores_out_of_range_indexes():
+    js = _read("app.js")
+    assert "n >= 0 && n < totalMs" in js
+    features = _read("features.js")
+    assert "Sign in to view the hosted friction report" in features
+    assert "Site-wide drop-off signals" in features
+    css = _read("app.css")
+    assert ".more-panel" in css
+    assert ".dash-hero" in css
+    assert "z-index: 9" in css
+
+
 def test_solutions_are_rendered_inside_the_exercise_body():
     """Documents why .sol-card cannot rely on any selector scoped outside .ex-body."""
     app_js = _read("app.js")
