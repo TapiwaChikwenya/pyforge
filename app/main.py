@@ -24,6 +24,7 @@ API
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from pathlib import Path
@@ -32,7 +33,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 import config
 from analytics_store import ALLOWED_EVENTS, get_analytics
@@ -134,11 +135,11 @@ async def _guard(request: Request, call_next):
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net "
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net "
         "https://cdnjs.cloudflare.com; "
         "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
-        "img-src 'self' data: https:; "
-        "connect-src 'self' https://cdn.jsdelivr.net; "
+        "img-src 'self' data: https: https://avatars.githubusercontent.com; "
+        "connect-src 'self' https://cdn.jsdelivr.net https://pypi.org https://files.pythonhosted.org; "
         "worker-src 'self' blob:; "
         "frame-ancestors 'none'; "
         "base-uri 'self'",
@@ -220,6 +221,14 @@ class AnalyticsEvent(BaseModel):
     project_id: str | None = None
     meta: dict[str, Any] = Field(default_factory=dict)
 
+    @field_validator("meta")
+    @classmethod
+    def meta_must_stay_small(cls, value: dict[str, Any]) -> dict[str, Any]:
+        encoded = json.dumps(value, default=str)
+        if len(encoded) > 2000:
+            raise ValueError("meta is too large")
+        return value
+
 
 class ReviewRequest(BaseModel):
     review_state: dict[str, Any] = Field(default_factory=dict)
@@ -240,6 +249,7 @@ def get_curriculum(request: Request) -> JSONResponse:
             "environment_command": p["environment"]["command"],
             "exercises_done": ex_done, "exercises_total": len(p["exercises"]),
             "exercise_ids": [e["id"] for e in p["exercises"]],
+            "exercises": [{"id": e["id"], "title": e["title"]} for e in p["exercises"]],
             "milestones_done": len(progress["milestones"].get(p["id"], [])),
             "milestones_total": len(p["milestones"]),
             "interview_total": len(p.get("interview", [])),

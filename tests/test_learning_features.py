@@ -96,6 +96,16 @@ def test_community_solutions_gated(client):
     assert len(r.json()["solutions"]) >= 1
 
 
+def test_analytics_event_rejects_oversized_meta(client):
+    response = client.post("/api/analytics/event", json={
+        "event": "exercise_open",
+        "exercise_id": "tf-1",
+        "project_id": "task-forge",
+        "meta": {"blob": "x" * 3000},
+    })
+    assert response.status_code == 422
+
+
 def test_analytics_friction(client):
     for ev in ("exercise_open", "exercise_fail", "exercise_fail", "exercise_pass"):
         assert client.post("/api/analytics/event", json={

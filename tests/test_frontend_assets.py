@@ -147,6 +147,15 @@ def test_community_solutions_markup_matches_the_styled_selector():
     )
 
 
+def test_mentor_unlock_is_tracked_once_per_exercise():
+    features = _read("features.js")
+    assert "mentorUnlocks" in features
+    assert "mentorUnlocks.has(exId)" in features
+    unlock = features.split("function refreshMentor", 1)[1].split("function localLaunchHtml", 1)[0]
+    assert "track('mentor_unlock'" in unlock
+    assert unlock.index("mentorUnlocks.has(exId)") < unlock.index("track('mentor_unlock'")
+
+
 def test_solutions_are_rendered_inside_the_exercise_body():
     """Documents why .sol-card cannot rely on any selector scoped outside .ex-body."""
     app_js = _read("app.js")
