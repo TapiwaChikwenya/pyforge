@@ -76,6 +76,19 @@ def test_healthz_local(local_client):
     assert body["mode"] == "local"
     assert body["projects"] >= 1
     assert "X-Request-Id" in r.headers
+    csp = r.headers.get("Content-Security-Policy", "")
+    assert "https://pypi.org" in csp
+    assert "https://files.pythonhosted.org" in csp
+    assert "wasm-unsafe-eval" in csp
+
+
+def test_curriculum_lists_exercise_titles(local_client):
+    cur = local_client.get("/api/curriculum").json()
+    first = cur["projects"][0]
+    assert first["exercise_ids"]
+    assert first["exercises"]
+    assert first["exercises"][0]["id"] == first["exercise_ids"][0]
+    assert first["exercises"][0]["title"]
 
 
 def test_run_endpoint_local(local_client):

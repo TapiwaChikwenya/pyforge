@@ -393,6 +393,8 @@ async function loadCommunitySolutions(exId) {
   } catch (e) { /* still locked server-side */ }
 }
 
+const mentorUnlocks = new Set();
+
 function refreshMentor(exId) {
   const ex = current && current.project.exercises.find(e => e.id === exId);
   if (!ex) return;
@@ -403,7 +405,10 @@ function refreshMentor(exId) {
   slot.replaceWith(wrap.firstElementChild);
   const fails = ReviewState.fails(exId);
   if (fails >= (ex.mentor_debrief && ex.mentor_debrief.fails_before_unlock || 3)) {
-    track('mentor_unlock', { exercise_id: exId, project_id: current.project.id });
+    if (!mentorUnlocks.has(exId)) {
+      mentorUnlocks.add(exId);
+      track('mentor_unlock', { exercise_id: exId, project_id: current.project.id });
+    }
   }
 }
 

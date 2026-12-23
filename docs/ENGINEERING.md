@@ -61,7 +61,10 @@ flowchart LR
 - Community solutions and the certificate for anonymous hosted learners use a POST of sanitized local progress. `GET /api/solutions/{id}?passed=1` is rejected.
 - The signed-in header escapes `login` and only accepts an `https://` avatar URL. A quote in either field stays inside the attribute.
 - Logout deletes the session cookie with the same `Secure` / `SameSite` flags used to set it.
-- CSP baseline set in app middleware; Caddy may tighten further
+- CSP baseline set in app middleware; Caddy may tighten further. The app CSP
+  `connect-src` includes `https://cdn.jsdelivr.net`, `https://pypi.org`, and
+  `https://files.pythonhosted.org` so hosted Pyodide can install packages when
+  the request does not pass through Caddy.
 
 ## Performance considerations
 
