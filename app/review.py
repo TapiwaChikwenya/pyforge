@@ -41,6 +41,14 @@ def build_review_queue(
     fails = state.get("exercise_fails") or {}
     iv_reviewed = state.get("interview_reviewed_at") or {}
     exercises_done = progress.get("exercises") or {}
+    if not isinstance(passed_at, dict):
+        passed_at = {}
+    if not isinstance(fails, dict):
+        fails = {}
+    if not isinstance(iv_reviewed, dict):
+        iv_reviewed = {}
+    if not isinstance(exercises_done, dict):
+        exercises_done = {}
 
     items: list[dict[str, Any]] = []
 

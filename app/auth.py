@@ -164,18 +164,36 @@ def callback(request: Request, code: str = "", state: str = "") -> RedirectRespo
                 "redirect_uri": f"{config.BASE_URL}/auth/callback",
             },
         )
-        token = token_resp.json().get("access_token")
+        try:
+            token_payload = token_resp.json()
+        except ValueError:
+            log.warning(
+                "oauth token exchange returned non-JSON status=%s",
+                token_resp.status_code,
+            )
+            raise HTTPException(400, "GitHub did not return an access token")
+        token = token_payload.get("access_token") if isinstance(token_payload, dict) else None
         if not token:
             log.warning("oauth token exchange failed status=%s", token_resp.status_code)
             raise HTTPException(400, "GitHub did not return an access token")
 
-        profile = client.get(
+        profile_resp = client.get(
             GITHUB_USER,
             headers={
                 "Authorization": f"Bearer {token}",
                 "Accept": "application/vnd.github+json",
             },
-        ).json()
+        )
+        try:
+            profile = profile_resp.json()
+        except ValueError:
+            log.warning(
+                "oauth profile returned non-JSON status=%s",
+                profile_resp.status_code,
+            )
+            raise HTTPException(400, "could not read the GitHub profile")
+        if not isinstance(profile, dict):
+            raise HTTPException(400, "could not read the GitHub profile")
 
     if "id" not in profile:
         log.warning("oauth profile missing id")

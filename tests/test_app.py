@@ -68,6 +68,15 @@ def hosted_client(monkeypatch, tmp_path):
         yield client, main_mod
 
 
+def test_hosted_healthz_fails_when_database_is_unconfigured(hosted_client):
+    client, _ = hosted_client
+    r = client.get("/healthz")
+    assert r.status_code == 503
+    body = r.json()
+    assert body["ok"] is False
+    assert body["db"] == "unconfigured"
+
+
 def test_healthz_local(local_client):
     r = local_client.get("/healthz")
     assert r.status_code == 200
@@ -203,6 +212,8 @@ def test_sanitize_progress_drops_unknown():
     assert "no-such-project" not in clean["milestones"]
     # 999 is out of range for task-forge milestones
     assert 999 not in clean["milestones"].get("task-forge", [])
+    malformed = sanitize_progress({"exercises": ["tf-1"], "milestones": []})
+    assert malformed == {"exercises": {}, "milestones": {}}
 
 
 def test_atomic_json_store(tmp_path):

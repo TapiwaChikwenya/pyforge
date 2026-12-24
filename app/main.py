@@ -136,9 +136,11 @@ async def _guard(request: Request, call_next):
         "default-src 'self'; "
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net "
         "https://cdnjs.cloudflare.com; "
-        "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+        "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com "
+        "https://fonts.googleapis.com; "
         "img-src 'self' data: https:; "
         "connect-src 'self' https://cdn.jsdelivr.net; "
+        "font-src 'self' data: https://fonts.gstatic.com; "
         "worker-src 'self' blob:; "
         "frame-ancestors 'none'; "
         "base-uri 'self'",
@@ -583,6 +585,8 @@ def healthz(request: Request) -> Response:
             return JSONResponse(payload, status_code=503)
     elif config.HOSTED and store is None:
         payload["db"] = "unconfigured"
+        payload["ok"] = False
+        return JSONResponse(payload, status_code=503)
     return JSONResponse(payload)
 
 
