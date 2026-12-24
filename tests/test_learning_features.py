@@ -107,6 +107,19 @@ def test_analytics_friction(client):
     assert items and items[0]["exercise_id"] == "tf-1"
 
 
+def test_friction_report_skips_rows_without_an_event(tmp_path):
+    from analytics_store import AnalyticsStore
+
+    store = AnalyticsStore(tmp_path / "analytics.json")
+    store.path.write_text(
+        '[{"exercise_id": "tf-1"}, {"event": "exercise_fail", "exercise_id": "tf-1"}]',
+        encoding="utf-8",
+    )
+    report = store.friction_report()
+    assert report and report[0]["exercise_id"] == "tf-1"
+    assert report[0]["fails"] == 1
+
+
 def test_review_queue(client):
     r = client.post("/api/review", json={
         "review_state": {
@@ -118,6 +131,12 @@ def test_review_queue(client):
     assert r.status_code == 200
     kinds = {i["kind"] for i in r.json()["items"]}
     assert "weak_exercise" in kinds or "interview" in kinds
+
+
+def test_review_queue_ignores_malformed_review_state(client):
+    r = client.post("/api/review", json={"review_state": {"exercise_fails": "bad"}})
+    assert r.status_code == 200
+    assert isinstance(r.json()["items"], list)
 
 
 def test_stack_tiers_present(client):

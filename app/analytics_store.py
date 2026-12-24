@@ -74,11 +74,12 @@ class AnalyticsStore:
             eid = r.get("exercise_id")
             if not eid:
                 continue
-            if r["event"] == "exercise_open":
+            event = r.get("event")
+            if event == "exercise_open":
                 opens[eid] += 1
-            elif r["event"] == "exercise_fail":
+            elif event == "exercise_fail":
                 fails[eid] += 1
-            elif r["event"] == "exercise_pass":
+            elif event == "exercise_pass":
                 passes[eid] += 1
         scored = []
         for eid in set(opens) | set(fails) | set(passes):

@@ -112,9 +112,13 @@ class PostgresStore:
             return self.conn
 
         def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
-            if exc_type:
+            # Read paths leave an implicit transaction open. Roll it back
+            # before returning the connection to the pool so it is not
+            # left idle-in-transaction. A prior commit() makes this a no-op.
+            try:
                 self.conn.rollback()
-            self.pool.putconn(self.conn)
+            finally:
+                self.pool.putconn(self.conn)
 
     def _conn(self) -> PostgresStore._ConnCtx:
         return self._ConnCtx(self.pool)

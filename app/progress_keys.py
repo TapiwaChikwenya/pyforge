@@ -23,6 +23,8 @@ def sanitize_progress(progress: dict[str, Any] | None) -> dict[str, Any]:
     progress = progress or {}
     exercises_in = progress.get("exercises") or {}
     milestones_in = progress.get("milestones") or {}
+    if not isinstance(exercises_in, dict):
+        exercises_in = {}
 
     exercises = {
         eid: True

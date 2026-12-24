@@ -535,8 +535,8 @@ async function maybeMergeLocalProgress() {
     const out = await api.post('/api/progress/merge', { progress: LocalProgress.read() });
     if (out && out.progress) {
       curriculum.progress = out.progress;
-      LocalProgress.clear();
       curriculum = await api.get('/api/curriculum');   // refresh the per-project counts
+      LocalProgress.clear();
     }
   } catch (e) { /* keep local copy if the merge fails */ }
 }

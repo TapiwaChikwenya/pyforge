@@ -147,6 +147,16 @@ def test_community_solutions_markup_matches_the_styled_selector():
     )
 
 
+def test_csp_allows_the_google_fonts_the_page_loads():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert "fonts.googleapis.com" in html
+    main = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+    caddy = (ROOT / "Caddyfile").read_text(encoding="utf-8")
+    for source in (main, caddy):
+        assert "https://fonts.googleapis.com" in source
+        assert "https://fonts.gstatic.com" in source
+
+
 def test_solutions_are_rendered_inside_the_exercise_body():
     """Documents why .sol-card cannot rely on any selector scoped outside .ex-body."""
     app_js = _read("app.js")
