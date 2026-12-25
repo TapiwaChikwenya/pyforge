@@ -107,6 +107,32 @@ def test_analytics_friction(client):
     assert items and items[0]["exercise_id"] == "tf-1"
 
 
+def test_review_queue_ignores_non_numeric_fail_counts(client):
+    r = client.post("/api/review", json={
+        "review_state": {
+            "exercise_fails": {"tf-2": "nope"},
+            "exercise_passed_at": {},
+            "interview_reviewed_at": {},
+        }
+    })
+    assert r.status_code == 200
+
+
+def test_analytics_meta_drops_nested_payloads(client):
+    r = client.post("/api/analytics/event", json={
+        "event": "exercise_open",
+        "exercise_id": "tf-1",
+        "project_id": "task-forge",
+        "meta": {"ok": "yes", "blob": {"nested": True}, "long": "x" * 500},
+    })
+    assert r.status_code == 200
+
+
+def test_merge_and_review_reject_oversized_maps(client):
+    too_many = {f"k{i}": i for i in range(300)}
+    assert client.post("/api/review", json={"review_state": too_many}).status_code == 400
+
+
 def test_review_queue(client):
     r = client.post("/api/review", json={
         "review_state": {

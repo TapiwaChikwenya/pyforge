@@ -82,4 +82,4 @@ def client_ip(request) -> str:
             return real
     if request.client and request.client.host:
         return request.client.host
-    return "?"
+    return ""

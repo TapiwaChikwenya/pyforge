@@ -25,7 +25,7 @@ jobs:
       - name: Unit / API tests
         env:
           PYFORGE_MODE: local
-        run: pytest tests/test_app.py -q
+        run: pytest tests/test_app.py tests/test_learning_features.py -q
       # Pure file parsing — no app import, so it shares this runner instead of
       # paying for another one.
       - name: Frontend selector contract
