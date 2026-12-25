@@ -231,6 +231,11 @@ def test_forwarded_for_uses_the_proxy_appended_hop(monkeypatch):
     monkeypatch.setattr(config, "TRUST_PROXY", False)
     assert client_ip(spoofed) == "172.17.0.2"
 
+    missing = Req({}, "")
+    missing.client = None
+    monkeypatch.setattr(config, "TRUST_PROXY", False)
+    assert client_ip(missing) == ""
+
 
 def test_local_progress_post_cannot_award_a_pass(local_client):
     denied = local_client.post(

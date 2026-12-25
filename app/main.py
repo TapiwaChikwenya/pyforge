@@ -20,10 +20,17 @@ API
   POST /api/progress/merge        fold anonymous progress into an account
   POST /api/run                   LOCAL MODE ONLY — sandboxed execution
   POST /api/lint                  LOCAL MODE ONLY — pyflakes (browser lints itself)
+  GET/POST /api/portfolio         markdown portfolio
+  GET/POST /api/certificate       honor-system certificate
+  POST /api/review                spaced review queue
+  POST /api/analytics/event       friction event
+  GET  /api/analytics/friction    drop-off ranking
+  GET/POST /api/solutions/{id}    community solutions after a pass
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from pathlib import Path
@@ -115,6 +122,10 @@ async def _guard(request: Request, call_next):
 
     if request.method == "POST":
         ip = client_ip(request)
+        if not ip:
+            # A missing peer address must not share one "?" budget across
+            # every unidentified caller. Give the request its own bucket.
+            ip = f"missing:{request_id}"
         if not app.state.limiter.allow(ip):
             log.warning("rate limited ip=%s", ip, extra={"request_id": request_id})
             return JSONResponse(
@@ -178,6 +189,48 @@ def _auth_usable(request: Request) -> bool:
         and config.AUTH_ENABLED
         and request.app.state.store is not None
     )
+
+
+_MAX_JSON_BYTES = 200_000
+
+
+def _bound_mapping(value: Any, *, max_keys: int = 256) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise HTTPException(400, "expected a JSON object")
+    if len(value) > max_keys:
+        raise HTTPException(400, "too many keys")
+    encoded = json.dumps(value, default=str)
+    if len(encoded.encode("utf-8")) > _MAX_JSON_BYTES:
+        raise HTTPException(413, "payload too large")
+    return value
+
+
+def _bound_meta(meta: dict[str, Any]) -> dict[str, Any]:
+    clean = _bound_mapping(meta, max_keys=16)
+    out: dict[str, Any] = {}
+    for key, val in clean.items():
+        if not isinstance(key, str) or not key or len(key) > 40:
+            continue
+        if isinstance(val, bool) or val is None or isinstance(val, (int, float)):
+            out[key] = val
+        elif isinstance(val, str) and len(val) <= 200:
+            out[key] = val
+    return out
+
+
+async def _read_json_object(request: Request) -> dict[str, Any]:
+    raw = await request.body()
+    if len(raw) > _MAX_JSON_BYTES:
+        raise HTTPException(413, "payload too large")
+    if not raw:
+        return {}
+    try:
+        body = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(400, "invalid JSON") from exc
+    if body is None:
+        return {}
+    return _bound_mapping(body)
 
 
 def _current_user(request: Request) -> dict[str, Any] | None:
@@ -337,7 +390,7 @@ def merge_progress(req: MergeRequest, request: Request) -> dict[str, Any]:
     store = request.app.state.store
     if store is None:
         raise HTTPException(503, "no progress storage configured")
-    clean = sanitize_progress(req.progress)
+    clean = sanitize_progress(_bound_mapping(req.progress))
     store.merge(_require_user(request), clean)
     return {"ok": True, "progress": _progress_for(request)}
 
@@ -367,11 +420,8 @@ def _portfolio_progress(request: Request, client_progress: dict[str, Any] | None
 async def portfolio(request: Request) -> dict[str, Any]:
     client_progress = None
     if request.method == "POST":
-        try:
-            body = await request.json()
-            client_progress = (body or {}).get("progress")
-        except Exception:  # noqa: BLE001
-            client_progress = None
+        body = await _read_json_object(request)
+        client_progress = body.get("progress")
     progress = _portfolio_progress(request, client_progress)
     user = _current_user(request)
     md = build_portfolio_markdown(progress, user)
@@ -386,11 +436,8 @@ async def portfolio(request: Request) -> dict[str, Any]:
 async def portfolio_download(request: Request) -> Response:
     client_progress = None
     if request.method == "POST":
-        try:
-            body = await request.json()
-            client_progress = (body or {}).get("progress")
-        except Exception:  # noqa: BLE001
-            client_progress = None
+        body = await _read_json_object(request)
+        client_progress = body.get("progress")
     progress = _portfolio_progress(request, client_progress)
     md = build_portfolio_markdown(progress, _current_user(request))
     return Response(
@@ -412,11 +459,8 @@ async def certificate(request: Request) -> Response:
     """
     client_progress = None
     if request.method == "POST":
-        try:
-            body = await request.json()
-            client_progress = (body or {}).get("progress")
-        except Exception:  # noqa: BLE001
-            client_progress = None
+        body = await _read_json_object(request)
+        client_progress = body.get("progress")
     html = build_certificate_html(
         _portfolio_progress(request, client_progress),
         _current_user(request),
@@ -437,7 +481,7 @@ def analytics_event(req: AnalyticsEvent, request: Request) -> dict[str, Any]:
         exercise_id=req.exercise_id,
         project_id=req.project_id,
         user_id=_user_id(request),
-        meta=req.meta,
+        meta=_bound_meta(req.meta),
     )
     return {"ok": True}
 
@@ -451,7 +495,7 @@ def analytics_friction(limit: int = 10) -> dict[str, Any]:
 @app.post("/api/review")
 def review_queue(req: ReviewRequest, request: Request) -> dict[str, Any]:
     """Spaced review + interview drills. Client supplies fail/pass timestamps."""
-    items = build_review_queue(_progress_for(request), req.review_state)
+    items = build_review_queue(_progress_for(request), _bound_mapping(req.review_state))
     return {"items": items, "count": len(items)}
 
 
@@ -467,11 +511,8 @@ async def community_solutions(exercise_id: str, request: Request) -> dict[str, A
         raise HTTPException(404, "unknown exercise")
     client_progress = None
     if request.method == "POST":
-        try:
-            body = await request.json()
-            client_progress = (body or {}).get("progress")
-        except Exception:  # noqa: BLE001
-            client_progress = None
+        body = await _read_json_object(request)
+        client_progress = body.get("progress")
     progress = (
         _portfolio_progress(request, client_progress)
         if client_progress is not None
