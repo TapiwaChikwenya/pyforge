@@ -155,12 +155,29 @@ function ensureEditor(id) {
   return editors[id];
 }
 
+function formatApiDetail(detail, fallback) {
+  if (typeof detail === 'string' && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail.map((item) => {
+      if (!item || typeof item !== 'object') return String(item);
+      const loc = Array.isArray(item.loc) ? item.loc.join('.') : '';
+      const msg = item.msg || item.message || '';
+      return [loc, msg].filter(Boolean).join(': ');
+    }).filter(Boolean);
+    if (parts.length) return parts.join('; ');
+  }
+  if (detail && typeof detail === 'object' && (detail.msg || detail.message)) {
+    return String(detail.msg || detail.message);
+  }
+  return fallback;
+}
+
 async function readApi(response) {
   let body = {};
   try { body = await response.json(); } catch (e) { body = {}; }
   if (!response.ok) {
     const detail = body && body.detail;
-    const message = typeof detail === 'string' ? detail : (response.statusText || 'request failed');
+    const message = formatApiDetail(detail, response.statusText || 'request failed');
     const err = new Error(message);
     err.status = response.status;
     throw err;
@@ -321,7 +338,12 @@ async function lintInBrowser(code) {
     py.runPythonAsync(`
 import micropip
 await micropip.install("pyflakes")
-`).then(() => { STATE.pyflakes = true; }).catch(() => { STATE.pyflakes = false; });
+`).then(() => {
+      STATE.pyflakes = true;
+      Object.values(editors).forEach((cm) => {
+        if (cm && typeof cm.performLint === 'function') cm.performLint();
+      });
+    }).catch(() => { STATE.pyflakes = false; });
   }
   const src = JSON.stringify(code);
   try {

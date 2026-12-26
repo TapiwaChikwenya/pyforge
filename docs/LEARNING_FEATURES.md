@@ -18,7 +18,7 @@ analytics, gated community solutions, and local deep-links for JVM exercises.
 | 4 | Mentor mode | Unlocks after 3 failed checks; no full solution dump |
 | 5 | Spaced review | Review desk — weak exercises + weekly interview drills |
 | 7 | Local deep links | Hosted `runtime: local` exercises copyable launch script |
-| 8 | Friction analytics | Event stream + drop-off ranking |
+| 8 | Friction analytics | Event stream + drop-off ranking (hosted ranking is deployment-wide) |
 | 9 | Community solutions | Alternate solutions after pass |
 
 ## Inputs / outputs

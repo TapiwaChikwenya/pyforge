@@ -147,6 +147,23 @@ def test_community_solutions_markup_matches_the_styled_selector():
     )
 
 
+def test_resume_cta_reads_curriculum_exercise_titles():
+    js = _read("features.js")
+    assert "exercise_titles" in js
+    assert "proj.exercise_titles" in js or "titles[saved.exercise_id]" in js
+
+
+def test_api_errors_render_fastapi_validation_lists():
+    js = _read("app.js")
+    assert "function formatApiDetail" in js
+    assert "Array.isArray(detail)" in js
+
+
+def test_pyflakes_install_relints_open_editors():
+    js = _read("app.js")
+    assert "cm.performLint" in js
+
+
 def test_solutions_are_rendered_inside_the_exercise_body():
     """Documents why .sol-card cannot rely on any selector scoped outside .ex-body."""
     app_js = _read("app.js")

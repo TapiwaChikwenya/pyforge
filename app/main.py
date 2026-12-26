@@ -240,6 +240,7 @@ def get_curriculum(request: Request) -> JSONResponse:
             "environment_command": p["environment"]["command"],
             "exercises_done": ex_done, "exercises_total": len(p["exercises"]),
             "exercise_ids": [e["id"] for e in p["exercises"]],
+            "exercise_titles": {e["id"]: e["title"] for e in p["exercises"]},
             "milestones_done": len(progress["milestones"].get(p["id"], [])),
             "milestones_total": len(p["milestones"]),
             "interview_total": len(p.get("interview", [])),
