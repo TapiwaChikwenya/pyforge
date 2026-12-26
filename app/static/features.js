@@ -105,8 +105,9 @@ function resolveResume(cur) {
   if (!proj) return null;
   let exerciseTitle = null;
   if (saved.exercise_id) {
+    const titles = proj.exercise_titles || {};
     const ex = (proj.exercises || []).find(e => e.id === saved.exercise_id);
-    exerciseTitle = (ex && ex.title) || saved.exercise_id;
+    exerciseTitle = titles[saved.exercise_id] || (ex && ex.title) || saved.exercise_id;
   }
   return {
     project_id: proj.id,
@@ -329,7 +330,7 @@ async function showFrictionDesk() {
     <button class="back" onclick="showDashboard()">← Back to the path</button>
     <div class="hero">
       <h2>Friction report</h2>
-      <p>Lightweight drop-off signals from this machine's learning events. Fix the top offenders before adding more content.</p>
+      <p>Lightweight drop-off signals from this deployment's learning events. On a hosted site the ranking is shared across learners. Fix the top offenders before adding more content.</p>
     </div>
     <div class="panel" style="overflow-x:auto">
       <table class="friction-table">

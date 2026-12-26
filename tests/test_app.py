@@ -82,8 +82,11 @@ def test_run_endpoint_local(local_client):
     # Pick a trivial known exercise if present.
     cur = local_client.get("/api/curriculum").json()
     pid = cur["projects"][0]["id"]
+    titles = cur["projects"][0].get("exercise_titles") or {}
+    assert titles, "curriculum must expose exercise titles for the resume CTA"
     detail = local_client.get(f"/api/project/{pid}").json()
     ex = detail["project"]["exercises"][0]
+    assert titles.get(ex["id"]) == ex["title"]
     # Starter often fails; just ensure endpoint exists and returns structured result.
     r = local_client.post(
         "/api/run",
