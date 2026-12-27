@@ -9,8 +9,42 @@ const editors = {};         // exercise_id -> CodeMirror instance
 /* Graceful degradation if CDN scripts are unavailable (e.g. offline):
    - md(): fall back from marked to simple paragraph/bold rendering
    - makeEditor(): fall back from CodeMirror to a styled <textarea> */
+function safeResourceUrl(url) {
+  try {
+    const parsed = new URL(String(url || ''), window.location.origin);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.href;
+  } catch (e) { /* reject malformed URLs */ }
+  return '#';
+}
+
+function sanitizeHtml(html) {
+  const template = document.createElement('template');
+  template.innerHTML = String(html || '');
+  const banned = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'STYLE', 'META']);
+  const walk = (node) => {
+    [...node.childNodes].forEach((child) => {
+      if (child.nodeType !== 1) return;
+      if (banned.has(child.tagName)) {
+        child.remove();
+        return;
+      }
+      [...child.attributes].forEach((attr) => {
+        const name = attr.name.toLowerCase();
+        const value = String(attr.value || '');
+        if (name.startsWith('on') || name === 'srcdoc') child.removeAttribute(attr.name);
+        if ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(value)) {
+          child.removeAttribute(attr.name);
+        }
+      });
+      walk(child);
+    });
+  };
+  walk(template.content);
+  return template.innerHTML;
+}
+
 function md(t) {
-  if (window.marked) return marked.parse(t);
+  if (window.marked) return sanitizeHtml(marked.parse(t));
   // offline fallback: code fences, inline code, bold, paragraphs
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const blocks = [];
@@ -692,7 +726,7 @@ function switchTab(name) {
               ${ex.resources.length ? `
               <div class="resources">
                 <div class="res-title">Learn more</div>
-                ${ex.resources.map(r => `<a href="${r.url}" target="_blank" rel="noopener">${r.title}</a>`).join('')}
+                ${ex.resources.map(r => `<a href="${safeResourceUrl(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a>`).join('')}
               </div>` : ''}
             </div>
           </details>

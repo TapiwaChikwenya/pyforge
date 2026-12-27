@@ -153,3 +153,13 @@ def test_solutions_are_rendered_inside_the_exercise_body():
     ex_body = app_js.split('<div class="ex-body">', 1)
     assert len(ex_body) == 2, "exercise markup no longer contains .ex-body"
     assert "solutionsSlotHtml(ex)" in ex_body[1], "solutions slot moved out of .ex-body"
+
+
+def test_markdown_and_resource_links_are_sanitized():
+    app_js = _read("app.js")
+    assert "function sanitizeHtml(" in app_js
+    assert "sanitizeHtml(marked.parse(t))" in app_js
+    assert "function safeResourceUrl(" in app_js
+    assert 'safeResourceUrl(r.url)' in app_js
+    assert "javascript:" in app_js
+    assert 'href="${r.url}"' not in app_js
