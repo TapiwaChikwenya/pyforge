@@ -26,7 +26,7 @@ pip install -r app/requirements.txt   # local deps
 python tests/test_exercises.py --skip-heavy
 ```
 
-GitHub Actions runs the same suite on every push/PR (see `.github/workflows/ci.yml`).
+GitHub Actions runs `pytest tests/test_app.py`, `pytest tests/test_frontend_assets.py`, the exercise harness with `--skip-heavy`, a hosted smoke check, and Terraform validate (see `.github/workflows/ci.yml`). Learning-feature tests in `tests/test_learning_features.py` are part of the local suite and are not currently invoked by that workflow.
 
 ---
 
