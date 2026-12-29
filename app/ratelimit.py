@@ -47,20 +47,28 @@ class RateLimiter:
         now = time.time()
         cutoff = now - 60.0
         with self._lock, self._conn() as conn:
-            conn.execute("DELETE FROM hits WHERE ip = ? AND ts < ?", (ip, cutoff))
-            (count,) = conn.execute(
-                "SELECT COUNT(*) FROM hits WHERE ip = ? AND ts >= ?", (ip, cutoff)
-            ).fetchone()
-            if count >= self.limit:
-                conn.commit()
-                return False
-            conn.execute("INSERT INTO hits (ip, ts) VALUES (?, ?)", (ip, now))
-            if now - self._last_prune > 300:
-                # Drop stale rows for idle IPs so the table cannot grow forever.
-                conn.execute("DELETE FROM hits WHERE ts < ?", (cutoff,))
-                self._last_prune = now
-            conn.commit()
-            return True
+            # BEGIN IMMEDIATE serializes writers across uvicorn workers that
+            # share this SQLite file. The in-process lock alone cannot.
+            conn.isolation_level = None
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute("DELETE FROM hits WHERE ip = ? AND ts < ?", (ip, cutoff))
+                (count,) = conn.execute(
+                    "SELECT COUNT(*) FROM hits WHERE ip = ? AND ts >= ?", (ip, cutoff)
+                ).fetchone()
+                if count >= self.limit:
+                    conn.execute("COMMIT")
+                    return False
+                conn.execute("INSERT INTO hits (ip, ts) VALUES (?, ?)", (ip, now))
+                if now - self._last_prune > 300:
+                    # Drop stale rows for idle IPs so the table cannot grow forever.
+                    conn.execute("DELETE FROM hits WHERE ts < ?", (cutoff,))
+                    self._last_prune = now
+                conn.execute("COMMIT")
+                return True
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
 
 
 def client_ip(request) -> str:

@@ -18,7 +18,7 @@ images to build.
 
 ```bash
 pip install -r app/requirements-hosted.txt pytest httpx
-pytest tests/test_app.py -q
+pytest tests/test_app.py tests/test_learning_features.py tests/test_runner_sandbox.py tests/test_pyodide_pin.py -q
 # frontend selector contract (no app import, runs in ~0.1s):
 pytest tests/test_frontend_assets.py -q
 # full exercise solvability (skip JVM Spark in CI):
@@ -26,7 +26,7 @@ pip install -r app/requirements.txt   # local deps
 python tests/test_exercises.py --skip-heavy
 ```
 
-GitHub Actions runs the same suite on every push/PR (see `.github/workflows/ci.yml`).
+GitHub Actions runs `pytest tests/test_app.py`, `pytest tests/test_frontend_assets.py`, the exercise harness with `--skip-heavy`, a hosted smoke check, and Terraform validate (see `.github/workflows/ci.yml`). Learning-feature, sandbox, and Pyodide-pin tests are part of the local suite.
 
 ---
 

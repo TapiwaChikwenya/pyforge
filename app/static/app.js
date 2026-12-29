@@ -874,18 +874,25 @@ async function recordExercise(id, passed) {
 }
 
 async function toggleMilestone(i, node) {
-  const nowDone = !node.classList.contains('done');
+  const wasDone = node.classList.contains('done');
+  const nowDone = !wasDone;
   node.classList.toggle('done', nowDone);
   node.querySelector('.box').textContent = nowDone ? '✓' : '';
 
-  if (isHosted() && !STATE.user) {
-    current.milestones_done = LocalProgress.setMilestone(current.project.id, i, nowDone);
-  } else {
-    const out = await api.post('/api/milestone', {
-      project_id: current.project.id, index: i, done: nowDone });
-    current.milestones_done = out.milestones_done || [];
+  try {
+    if (isHosted() && !STATE.user) {
+      current.milestones_done = LocalProgress.setMilestone(current.project.id, i, nowDone);
+    } else {
+      const out = await api.post('/api/milestone', {
+        project_id: current.project.id, index: i, done: nowDone });
+      current.milestones_done = out.milestones_done || [];
+    }
+    refreshHeaderProgress();
+  } catch (err) {
+    node.classList.toggle('done', wasDone);
+    node.querySelector('.box').textContent = wasDone ? '✓' : '';
+    throw err;
   }
-  refreshHeaderProgress();
 }
 
 /* Tiny celebration: pulse the header bar */

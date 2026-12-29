@@ -21,24 +21,48 @@ ALLOWED_EVENTS = frozenset({
     "mentor_unlock", "solution_view",
 })
 
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows local fallback
+    fcntl = None  # type: ignore[assignment]
+
 
 class AnalyticsStore:
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or Path(__file__).parent / "data" / "analytics.json"
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+
+    def _read_unlocked(self, raw: str) -> list[dict[str, Any]]:
+        if not raw.strip():
+            return []
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            log.warning("corrupt analytics file — resetting")
+            return []
+        return data if isinstance(data, list) else []
+
+    def _with_file(self, writer: bool):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        mode = "a+" if writer or not self.path.exists() else "r"
+        handle = open(self.path, mode, encoding="utf-8")
+        if fcntl is not None:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX if writer else fcntl.LOCK_SH)
+        return handle
 
     def _read(self) -> list[dict[str, Any]]:
         if not self.path.exists():
             return []
-        try:
-            return json.loads(self.path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            log.warning("corrupt analytics file — resetting")
-            return []
+        with self._with_file(writer=False) as handle:
+            handle.seek(0)
+            return self._read_unlocked(handle.read())
 
-    def _write(self, rows: list[dict[str, Any]]) -> None:
-        self.path.write_text(json.dumps(rows[-5000:], indent=2), encoding="utf-8")
+    def _write_unlocked(self, handle, rows: list[dict[str, Any]]) -> None:
+        handle.seek(0)
+        handle.truncate()
+        handle.write(json.dumps(rows[-5000:], indent=2))
+        handle.flush()
 
     def record(
         self,
@@ -60,9 +84,11 @@ class AnalyticsStore:
             "meta": meta or {},
         }
         with self._lock:
-            rows = self._read()
-            rows.append(row)
-            self._write(rows)
+            with self._with_file(writer=True) as handle:
+                handle.seek(0)
+                rows = self._read_unlocked(handle.read())
+                rows.append(row)
+                self._write_unlocked(handle, rows)
 
     def friction_report(self, limit: int = 10) -> list[dict[str, Any]]:
         with self._lock:
