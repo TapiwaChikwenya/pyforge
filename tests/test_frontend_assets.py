@@ -153,3 +153,11 @@ def test_solutions_are_rendered_inside_the_exercise_body():
     ex_body = app_js.split('<div class="ex-body">', 1)
     assert len(ex_body) == 2, "exercise markup no longer contains .ex-body"
     assert "solutionsSlotHtml(ex)" in ex_body[1], "solutions slot moved out of .ex-body"
+
+
+def test_milestone_toggle_reverts_when_the_save_fails():
+    app_js = _read("app.js")
+    block = app_js.split("async function toggleMilestone", 1)[1].split("/* Tiny celebration", 1)[0]
+    assert "wasDone" in block
+    assert "catch (err)" in block
+    assert "node.classList.toggle('done', wasDone)" in block

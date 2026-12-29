@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -94,6 +95,24 @@ def test_community_solutions_gated(client):
     r = client.get("/api/solutions/tf-1")
     assert r.status_code == 200
     assert len(r.json()["solutions"]) >= 1
+
+
+def test_analytics_store_survives_concurrent_writers(tmp_path):
+    from analytics_store import AnalyticsStore
+
+    store = AnalyticsStore(tmp_path / "analytics.json")
+
+    def write(n: int) -> None:
+        for i in range(20):
+            store.record("exercise_open", exercise_id=f"ex-{n}", project_id="task-forge")
+
+    threads = [threading.Thread(target=write, args=(n,)) for n in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    rows = store._read()
+    assert len(rows) == 80
 
 
 def test_analytics_friction(client):
