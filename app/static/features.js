@@ -441,7 +441,12 @@ async function consumeDeepLink() {
   if (!pid) return false;
   history.replaceState({}, '', '/');
   ResumeState.save({ project_id: pid, exercise_id: eid || null });
-  await openExerciseInProject(pid, eid);
+  try {
+    await openExerciseInProject(pid, eid);
+  } catch (err) {
+    if (typeof showDashboard === 'function') await showDashboard();
+    return false;
+  }
   return true;
 }
 

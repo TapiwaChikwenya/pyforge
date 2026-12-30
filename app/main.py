@@ -59,7 +59,12 @@ class _RequestIdFilter(logging.Filter):
 logging.getLogger().addFilter(_RequestIdFilter())
 log = logging.getLogger("pyforge")
 
-app = FastAPI(title="PyForge", docs_url="/api/docs")
+app = FastAPI(
+    title="PyForge",
+    docs_url=None if config.HOSTED else "/api/docs",
+    redoc_url=None if config.HOSTED else "/redoc",
+    openapi_url=None if config.HOSTED else "/openapi.json",
+)
 app.state.store = build_store()
 app.state.limiter = RateLimiter()
 

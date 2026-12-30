@@ -64,7 +64,7 @@ tested.
 ## Re-running the check
 
 ```bash
-cd pyotest && npm install pyodide && ln -s node_modules/pyodide pyodide
+cd tests/pyodide && npm install pyodide && ln -s node_modules/pyodide pyodide
 python3 -m http.server 8899 &
 python3 run_compat.py            # add an exercise id to test just one
 ```

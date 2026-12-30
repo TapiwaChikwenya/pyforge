@@ -96,6 +96,24 @@ def test_community_solutions_gated(client):
     assert len(r.json()["solutions"]) >= 1
 
 
+def test_analytics_meta_is_capped(client, tmp_path):
+    huge = {"blob": "x" * 5000, "n": 1}
+    response = client.post("/api/analytics/event", json={
+        "event": "exercise_open",
+        "exercise_id": "tf-1",
+        "project_id": "task-forge",
+        "meta": huge,
+    })
+    assert response.status_code == 200
+    import analytics_store
+    rows = analytics_store.get_analytics()._read()
+    assert rows
+    meta = rows[-1]["meta"]
+    encoded = __import__("json").dumps(meta)
+    assert len(encoded) <= 2048
+    assert meta.get("blob") != "x" * 5000
+
+
 def test_analytics_friction(client):
     for ev in ("exercise_open", "exercise_fail", "exercise_fail", "exercise_pass"):
         assert client.post("/api/analytics/event", json={

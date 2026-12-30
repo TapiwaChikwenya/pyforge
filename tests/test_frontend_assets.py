@@ -147,6 +147,15 @@ def test_community_solutions_markup_matches_the_styled_selector():
     )
 
 
+def test_unknown_project_deep_link_falls_back_to_the_dashboard():
+    app_js = _read("app.js")
+    features = _read("features.js")
+    assert "That project is not in the curriculum." in app_js
+    assert "await showDashboard()" in app_js
+    assert "Unknown ?project= links must still land on the dashboard." in app_js
+    assert "if (typeof showDashboard === 'function') await showDashboard();" in features
+
+
 def test_solutions_are_rendered_inside_the_exercise_body():
     """Documents why .sol-card cannot rely on any selector scoped outside .ex-body."""
     app_js = _read("app.js")

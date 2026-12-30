@@ -545,7 +545,13 @@ async function maybeMergeLocalProgress() {
 let current = null;   // { project, exercises_passed, milestones_done }
 
 async function showProject(pid) {
-  current = await api.get('/api/project/' + pid);
+  try {
+    current = await api.get('/api/project/' + pid);
+  } catch (err) {
+    $main.innerHTML = `<div class="panel"><p>That project is not in the curriculum.</p>
+      <p><button class="cta-primary" onclick="showDashboard()">Back to dashboard</button></p></div>`;
+    return;
+  }
   // Anonymous hosted visitors keep progress in the browser, not on the server.
   if (isHosted() && !STATE.user) {
     const local = LocalProgress.read();
@@ -898,6 +904,10 @@ function confettiPulse() {
 
 (async function boot() {
   const F = window.PyForgeFeatures;
-  if (F && await F.consumeDeepLink()) return;
+  try {
+    if (F && await F.consumeDeepLink()) return;
+  } catch (err) {
+    /* Unknown ?project= links must still land on the dashboard. */
+  }
   await showDashboard();
 })();

@@ -30,6 +30,10 @@ jobs:
       # paying for another one.
       - name: Frontend selector contract
         run: pytest tests/test_frontend_assets.py -q
+      - name: Learning feature APIs
+        env:
+          PYFORGE_MODE: local
+        run: pytest tests/test_learning_features.py -q
 
   exercise-harness:
     runs-on: ubuntu-latest

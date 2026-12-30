@@ -30,3 +30,6 @@ infra/terraform/terraform.tfvars
 infra/terraform/backend.hcl
 infra/terraform/*.tfstate*
 infra/terraform/.terraform/
+
+# local CI virtualenv created during agent runs
+.ci-venv/
