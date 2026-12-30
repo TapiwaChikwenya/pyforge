@@ -17,7 +17,8 @@ analytics, gated community solutions, and local deep-links for JVM exercises.
 | 3 | Progressive stack unlock | `stack_tier` chips + project banner + Environment tab |
 | 4 | Mentor mode | Unlocks after 3 failed checks; no full solution dump |
 | 5 | Spaced review | Review desk — weak exercises + weekly interview drills |
-| 7 | Local deep links | Hosted `runtime: local` exercises copyable launch script |
+| 6 | Resume learning | Dashboard resume card restores the last project and exercise |
+| 7 | Local deep links | Hosted `runtime: local` exercises copyable launch script; `?project=` opens that project |
 | 8 | Friction analytics | Event stream + drop-off ranking |
 | 9 | Community solutions | Alternate solutions after pass |
 

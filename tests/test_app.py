@@ -68,6 +68,18 @@ def hosted_client(monkeypatch, tmp_path):
         yield client, main_mod
 
 
+def test_hosted_openapi_is_disabled(hosted_client):
+    client, _main = hosted_client
+    assert client.get("/api/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+
+
+def test_local_openapi_stays_available(local_client):
+    assert local_client.get("/api/docs").status_code == 200
+    assert local_client.get("/openapi.json").status_code == 200
+
+
 def test_healthz_local(local_client):
     r = local_client.get("/healthz")
     assert r.status_code == 200

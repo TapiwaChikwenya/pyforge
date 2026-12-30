@@ -21,6 +21,32 @@ ALLOWED_EVENTS = frozenset({
     "mentor_unlock", "solution_view",
 })
 
+MAX_META_KEYS = 16
+MAX_META_KEY_CHARS = 40
+MAX_META_VALUE_CHARS = 200
+MAX_META_JSON_CHARS = 2048
+
+
+def sanitize_meta(meta: dict[str, Any] | None) -> dict[str, Any]:
+    """Keep analytics meta small and JSON-safe so one event cannot fill the disk."""
+    if not isinstance(meta, dict):
+        return {}
+    cleaned: dict[str, Any] = {}
+    for index, (raw_key, raw_value) in enumerate(meta.items()):
+        if index >= MAX_META_KEYS:
+            break
+        key = str(raw_key)[:MAX_META_KEY_CHARS]
+        if isinstance(raw_value, bool) or raw_value is None:
+            cleaned[key] = raw_value
+        elif isinstance(raw_value, (int, float)):
+            cleaned[key] = raw_value
+        else:
+            cleaned[key] = str(raw_value)[:MAX_META_VALUE_CHARS]
+    encoded = json.dumps(cleaned, default=str)
+    if len(encoded) > MAX_META_JSON_CHARS:
+        return {"truncated": True}
+    return cleaned
+
 
 class AnalyticsStore:
     def __init__(self, path: Path | None = None) -> None:
@@ -57,7 +83,7 @@ class AnalyticsStore:
             "exercise_id": exercise_id,
             "project_id": project_id,
             "user_id": user_id,
-            "meta": meta or {},
+            "meta": sanitize_meta(meta),
         }
         with self._lock:
             rows = self._read()
