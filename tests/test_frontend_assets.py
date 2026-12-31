@@ -147,6 +147,30 @@ def test_community_solutions_markup_matches_the_styled_selector():
     )
 
 
+def test_hosted_runner_caps_code_and_output():
+    """Hosted Pyodide must honor the same size limits as the local sandbox."""
+    app_js = _read("app.js")
+    assert "MAX_BROWSER_CODE_CHARS = 200000" in app_js
+    assert "MAX_BROWSER_OUTPUT_CHARS = 20000" in app_js
+    assert "output truncated" in app_js
+    assert "too large to run" in app_js
+
+
+def test_editors_are_disposed_when_leaving_a_project():
+    app_js = _read("app.js")
+    assert "function disposeEditors()" in app_js
+    assert "disposeEditors();" in app_js.split("async function showDashboard()", 1)[1]
+    assert "disposeEditors();" in app_js.split("async function showProject(pid)", 1)[1]
+    assert "exerciseObserver.disconnect()" in app_js
+
+
+def test_review_state_falls_back_to_memory_when_storage_is_blocked():
+    features = _read("features.js")
+    block = features.split("const ReviewState = {", 1)[1].split("fails(id)", 1)[0]
+    assert "_memory" in block
+    assert "_store()" in block
+
+
 def test_solutions_are_rendered_inside_the_exercise_body():
     """Documents why .sol-card cannot rely on any selector scoped outside .ex-body."""
     app_js = _read("app.js")
