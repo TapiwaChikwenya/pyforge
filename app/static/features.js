@@ -6,12 +6,21 @@
 
 const ReviewState = {
   KEY: 'pyforge_review_v1',
+  _memory: null,
+  _store() {
+    try { window.localStorage.setItem('__t', '1'); window.localStorage.removeItem('__t'); return window.localStorage; }
+    catch (e) { return null; }
+  },
   _read() {
-    try { return JSON.parse(localStorage.getItem(this.KEY)) || {}; }
+    const s = this._store();
+    if (!s) return this._memory || (this._memory = {});
+    try { return JSON.parse(s.getItem(this.KEY)) || {}; }
     catch (e) { return {}; }
   },
   _write(s) {
-    try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch (e) {}
+    const store = this._store();
+    if (!store) { this._memory = s; return; }
+    try { store.setItem(this.KEY, JSON.stringify(s)); } catch (e) { this._memory = s; }
   },
   get() {
     const s = this._read();

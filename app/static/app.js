@@ -5,6 +5,9 @@
 const $main = document.getElementById('main');
 let curriculum = null;      // /api/curriculum payload
 const editors = {};         // exercise_id -> CodeMirror instance
+const MAX_BROWSER_CODE_CHARS = 200000;
+const MAX_BROWSER_OUTPUT_CHARS = 20000;
+let exerciseObserver = null;
 
 /* Graceful degradation if CDN scripts are unavailable (e.g. offline):
    - md(): fall back from marked to simple paragraph/bold rendering
@@ -288,8 +291,15 @@ async function runInBrowser(code, checkCode, onProgress) {
     code + '\n\n# ---- exercise checks ----\n' + checkCode;
 
   let out = '';
-  py.setStdout({ batched: (s) => { out += s + '\n'; } });
-  py.setStderr({ batched: (s) => { out += s + '\n'; } });
+  const appendOut = (s) => {
+    if (out.length >= MAX_BROWSER_OUTPUT_CHARS) return;
+    out += s + '\n';
+    if (out.length > MAX_BROWSER_OUTPUT_CHARS) {
+      out = out.slice(0, MAX_BROWSER_OUTPUT_CHARS) + '\n… output truncated …\n';
+    }
+  };
+  py.setStdout({ batched: appendOut });
+  py.setStderr({ batched: appendOut });
 
   try {
     onProgress && onProgress('Loading Python packages…');
@@ -317,11 +327,14 @@ async function lintInBrowser(code) {
   if (!STATE.pyodide) return [];              // don't boot the runtime just to lint
   const py = STATE.pyodide;
   if (STATE.pyflakes === null) {
-    STATE.pyflakes = false;
-    py.runPythonAsync(`
+    STATE.pyflakes = py.runPythonAsync(`
 import micropip
 await micropip.install("pyflakes")
-`).then(() => { STATE.pyflakes = true; }).catch(() => { STATE.pyflakes = false; });
+`).then(() => { STATE.pyflakes = true; return true; })
+     .catch(() => { STATE.pyflakes = false; return false; });
+  }
+  if (STATE.pyflakes && typeof STATE.pyflakes.then === 'function') {
+    await STATE.pyflakes;
   }
   const src = JSON.stringify(code);
   try {
@@ -397,7 +410,22 @@ function toggleStage(idx) {
   }
 }
 
+function disposeEditors() {
+  for (const id of Object.keys(editors)) {
+    const ed = editors[id];
+    try {
+      if (ed && typeof ed.toTextArea === 'function') ed.toTextArea();
+    } catch (e) { /* editor DOM may already be gone */ }
+    delete editors[id];
+  }
+  if (exerciseObserver) {
+    exerciseObserver.disconnect();
+    exerciseObserver = null;
+  }
+}
+
 async function showDashboard() {
+  disposeEditors();
   const payload = await api.get('/api/curriculum');
   // Read the mode BEFORE overlaying local progress — applyLocalProgress needs
   // to know we're hosted, and STATE starts out assuming local mode.
@@ -545,6 +573,7 @@ async function maybeMergeLocalProgress() {
 let current = null;   // { project, exercises_passed, milestones_done }
 
 async function showProject(pid) {
+  disposeEditors();
   current = await api.get('/api/project/' + pid);
   // Anonymous hosted visitors keep progress in the browser, not on the server.
   if (isHosted() && !STATE.user) {
@@ -740,14 +769,15 @@ function switchTab(name) {
     // Safety net: re-measure any editor that (re)enters the viewport, covering
     // reveals we did not route through toggleEx().
     if (window.IntersectionObserver) {
-      const io = new IntersectionObserver(entries => {
+      if (exerciseObserver) exerciseObserver.disconnect();
+      exerciseObserver = new IntersectionObserver(entries => {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
           const id = e.target.id.replace('ex-', '');
           if (editors[id]) editors[id].refresh();
         }
       });
-      document.querySelectorAll('.ex').forEach(node => io.observe(node));
+      document.querySelectorAll('.ex').forEach(node => exerciseObserver.observe(node));
     }
     // Resume points at the first open exercise (or first in list).
     if (F && F.ResumeState && p.exercises.length) {
@@ -819,6 +849,12 @@ async function runExercise(id, heavy) {
   const ed = ensureEditor(id);
   const code = ed ? ed.getValue() : '';
   const say = (msg) => { if (note) note.textContent = msg || ''; };
+  if (code.length > MAX_BROWSER_CODE_CHARS) {
+    res.className = 'result err';
+    res.textContent = 'This submission is too large to run (limit 200,000 characters).';
+    btn.disabled = false; spin.style.display = 'none';
+    return;
+  }
   const F = window.PyForgeFeatures;
 
   btn.disabled = true; spin.style.display = 'block'; res.className = 'result';
