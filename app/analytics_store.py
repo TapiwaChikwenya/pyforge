@@ -32,10 +32,14 @@ class AnalyticsStore:
         if not self.path.exists():
             return []
         try:
-            return json.loads(self.path.read_text(encoding="utf-8"))
+            payload = json.loads(self.path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             log.warning("corrupt analytics file — resetting")
             return []
+        if not isinstance(payload, list):
+            log.warning("analytics file is not a list — resetting")
+            return []
+        return payload
 
     def _write(self, rows: list[dict[str, Any]]) -> None:
         self.path.write_text(json.dumps(rows[-5000:], indent=2), encoding="utf-8")
