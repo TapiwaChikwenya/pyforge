@@ -107,6 +107,22 @@ def test_analytics_friction(client):
     assert items and items[0]["exercise_id"] == "tf-1"
 
 
+def test_analytics_non_list_file_resets(tmp_path):
+    from analytics_store import AnalyticsStore
+
+    path = tmp_path / "analytics.json"
+    path.write_text('{"event":"exercise_open"}', encoding="utf-8")
+    store = AnalyticsStore(path)
+    store.record("exercise_open", exercise_id="tf-1", project_id="task-forge")
+    assert store.friction_report()[0]["opens"] == 1
+
+
+def test_review_state_size_is_capped(client):
+    huge = {"exercise_fails": {f"x{i}": 1 for i in range(4000)}}
+    r = client.post("/api/review", json={"review_state": huge})
+    assert r.status_code == 400
+
+
 def test_review_queue(client):
     r = client.post("/api/review", json={
         "review_state": {

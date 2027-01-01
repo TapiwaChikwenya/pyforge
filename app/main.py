@@ -24,6 +24,7 @@ API
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from pathlib import Path
@@ -451,6 +452,8 @@ def analytics_friction(limit: int = 10) -> dict[str, Any]:
 @app.post("/api/review")
 def review_queue(req: ReviewRequest, request: Request) -> dict[str, Any]:
     """Spaced review + interview drills. Client supplies fail/pass timestamps."""
+    if len(json.dumps(req.review_state, default=str)) > 20000:
+        raise HTTPException(400, "review_state too large")
     items = build_review_queue(_progress_for(request), req.review_state)
     return {"items": items, "count": len(items)}
 
