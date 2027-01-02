@@ -465,10 +465,13 @@ function updateHeader() {
   let done = 0, total = 0;
   for (const p of curriculum.projects) {
     total += p.exercises_total + p.milestones_total;
-    done += (prog.milestones[p.id] || []).length;
+    const allowedMilestones = new Set(
+      Array.from({ length: p.milestones_total || 0 }, (_, i) => i)
+    );
+    done += (prog.milestones[p.id] || []).filter((idx) => allowedMilestones.has(Number(idx))).length;
+    done += (p.exercise_ids || []).filter((id) => prog.exercises && prog.exercises[id]).length;
   }
-  done += Object.keys(prog.exercises || {}).length;
-  const pct = total ? Math.round(done / total * 100) : 0;
+  const pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
   document.getElementById('hdr-bar').style.width = pct + '%';
   document.getElementById('hdr-count').textContent = `${pct}% of the path`;
   const bar = document.querySelector('.header-progress .bar');
