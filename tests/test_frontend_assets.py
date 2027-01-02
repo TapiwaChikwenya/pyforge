@@ -147,6 +147,20 @@ def test_community_solutions_markup_matches_the_styled_selector():
     )
 
 
+def test_header_progress_counts_only_known_exercise_ids():
+    app_js = _read("app.js")
+    header = app_js.split("function updateHeader()", 1)[1].split("async function refreshHeaderProgress()", 1)[0]
+    assert "p.exercise_ids" in header
+    assert "Object.keys(prog.exercises" not in header
+    assert "Math.min(100" in header
+
+
+def test_friction_copy_does_not_claim_this_machine_only():
+    features = _read("features.js")
+    assert "this machine's learning events" not in features
+    assert "this server" in features
+
+
 def test_solutions_are_rendered_inside_the_exercise_body():
     """Documents why .sol-card cannot rely on any selector scoped outside .ex-body."""
     app_js = _read("app.js")
